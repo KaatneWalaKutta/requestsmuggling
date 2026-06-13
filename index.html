@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Desync Field Manual — HTTP Request Smuggling</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F4F6F2; --raised:#FFFFFF; --ink:#181B18; --ink-soft:#5C625A; --ink-faint:#8A8F88;
+  --line:#DCE0D8; --line-strong:#C4C9BF;
+  --fe:#0C7A84; --fe-soft:#DEEFEF; --fe-ink:#085059;
+  --be:#CB451B; --be-soft:#FAE6DE; --be-ink:#8A2C10;
+  --amber:#A86A08; --amber-soft:#F6ECD7;
+  --code-bg:#15181B; --code-ink:#E7E9E4; --code-faint:#7E867E;
+  --radius:14px; --radius-sm:9px;
+  --display:'Space Grotesk',ui-sans-serif,system-ui,sans-serif;
+  --body:ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,'SFMono-Regular',Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){
+:root{
+  --paper:#101315; --raised:#181B1E; --ink:#E9EBE6; --ink-soft:#9DA39B; --ink-faint:#6F756E;
+  --line:#262A2C; --line-strong:#343A3C;
+  --fe:#33BDC9; --fe-soft:#0E3331; --fe-ink:#7FE0E7;
+  --be:#FF7A4D; --be-soft:#3A1E13; --be-ink:#FFB494;
+  --amber:#E0A23A; --amber-soft:#322710;
+  --code-bg:#0B0E10; --code-ink:#E7E9E4; --code-faint:#6B736B;
+}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:1060px;margin:0 auto;padding:0 24px}
+
+/* top bar */
+.bar{display:flex;align-items:center;justify-content:space-between;padding:18px 0;border-bottom:1px solid var(--line)}
+.mark{font-family:var(--mono);font-weight:700;letter-spacing:.02em;font-size:14px;display:flex;align-items:center;gap:10px}
+.mark .dot{width:9px;height:9px;border-radius:50%;background:var(--be);box-shadow:0 0 0 3px var(--be-soft)}
+.mark b{color:var(--fe)}
+.tag{font-family:var(--mono);font-size:11px;color:var(--ink-soft);border:1px solid var(--line-strong);padding:3px 8px;border-radius:999px}
+
+/* hero */
+.hero{padding:64px 0 40px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--be);margin:0 0 18px}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(38px,6vw,68px);line-height:1.02;letter-spacing:-.02em;margin:0 0 22px}
+.lede{font-size:19px;color:var(--ink-soft);max-width:60ch;margin:0 0 8px}
+.thesis{font-family:var(--mono);font-size:14px;color:var(--ink);margin:26px 0 0;padding-left:16px;border-left:3px solid var(--fe)}
+
+/* wire / signature motif */
+.wire{margin:40px 0 8px;background:var(--code-bg);border-radius:var(--radius);overflow:hidden;border:1px solid #000}
+.wire-head{display:flex;gap:18px;align-items:center;padding:11px 16px;border-bottom:1px solid rgba(255,255,255,.08);font-family:var(--mono);font-size:11px;color:var(--code-faint)}
+.wire-head .k{display:inline-flex;align-items:center;gap:7px}
+.wire-head .sw{width:10px;height:10px;border-radius:2px}
+.wire pre{margin:0;padding:18px 16px;font-family:var(--mono);font-size:13.5px;line-height:1.75;color:var(--code-ink);overflow-x:auto}
+.feCut{display:block;color:var(--code-faint);border-top:1px dashed var(--fe);margin:6px 0;padding-top:4px;font-size:11px}
+.beCut{display:block;color:var(--code-faint);border-top:1px dashed var(--be);margin:6px 0;padding-top:4px;font-size:11px}
+.smug{background:rgba(203,69,27,.22);color:#ffb79b;border-radius:3px;padding:0 2px}
+.dim{color:var(--code-faint)}
+
+/* legend strip */
+.howto{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:30px 0 10px}
+.how{background:var(--raised);border:1px solid var(--line);border-radius:var(--radius-sm);padding:16px 18px}
+.how h3{font-family:var(--display);font-size:15px;font-weight:500;margin:0 0 6px}
+.how p{font-size:13.5px;color:var(--ink-soft);margin:0}
+.fe-chip,.be-chip{font-family:var(--mono);font-size:12px;padding:1px 6px;border-radius:4px}
+.fe-chip{background:var(--fe-soft);color:var(--fe-ink)}
+.be-chip{background:var(--be-soft);color:var(--be-ink)}
+
+/* section title */
+.sec-h{display:flex;align-items:baseline;gap:14px;margin:64px 0 6px}
+.sec-h .n{font-family:var(--mono);font-size:13px;color:var(--ink-faint)}
+.sec-h h2{font-family:var(--display);font-weight:500;font-size:26px;margin:0;letter-spacing:-.01em}
+.sec-sub{color:var(--ink-soft);font-size:15px;margin:0 0 26px}
+
+/* module list */
+.mods{display:flex;flex-direction:column;gap:12px}
+.mod{display:grid;grid-template-columns:64px 1fr auto;gap:20px;align-items:center;background:var(--raised);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;text-decoration:none;transition:border-color .15s,transform .15s}
+.mod.live:hover{border-color:var(--fe);transform:translateY(-2px)}
+.mod .idx{font-family:var(--mono);font-size:30px;font-weight:700;color:var(--line-strong)}
+.mod.live .idx{color:var(--fe)}
+.mod .body h3{font-family:var(--display);font-weight:500;font-size:19px;margin:0 0 4px}
+.mod .body p{margin:0 0 10px;color:var(--ink-soft);font-size:14px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.t{font-family:var(--mono);font-size:11px;color:var(--ink-soft);background:var(--paper);border:1px solid var(--line);padding:2px 7px;border-radius:5px}
+.mod .go{font-family:var(--mono);font-size:12px;white-space:nowrap;padding:7px 13px;border-radius:7px}
+.mod.live .go{color:var(--fe-ink);background:var(--fe-soft)}
+.mod.queued{opacity:.62}
+.mod.queued .go{color:var(--ink-faint);background:var(--paper);border:1px dashed var(--line-strong)}
+.mod.weapon .idx{color:var(--be)}
+.mod.weapon.live:hover{border-color:var(--be)}
+
+/* state callout */
+.state{background:var(--raised);border:1px solid var(--line);border-radius:var(--radius);padding:6px 26px 22px;margin-top:14px}
+.state-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:8px}
+.state h4{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin:18px 0 10px}
+.state ul{margin:0;padding-left:18px}
+.state li{font-size:14px;margin:5px 0;color:var(--ink-soft)}
+.state .alive h4{color:var(--fe)}
+.state .dead h4{color:var(--ink-faint)}
+.state .myth h4{color:var(--be)}
+
+footer{margin:70px 0 50px;padding-top:24px;border-top:1px solid var(--line);font-family:var(--mono);font-size:12px;color:var(--ink-faint);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+
+@media(max-width:760px){
+  .howto,.state-grid{grid-template-columns:1fr}
+  .mod{grid-template-columns:44px 1fr;gap:14px}
+  .mod .go{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="bar">
+    <div class="mark"><span class="dot"></span><span><b>DESYNC</b> // FIELD MANUAL</span></div>
+    <span class="tag">2026 edition · v0.1</span>
+  </div>
+
+  <header class="hero">
+    <p class="eyebrow">HTTP request smuggling &amp; desynchronisation</p>
+    <h1>Two servers.<br>One byte stream.<br>A disagreement.</h1>
+    <p class="lede">A practical mastery guide for pentesters who want to <em>find</em> desync — not memorise payloads. Built for pattern recognition, architectural intuition, and the 2026 attack surface after <span class="be-chip">HTTP/1.1 Must Die</span>.</p>
+    <p class="thesis">Request smuggling is what happens when two HTTP parsers in a chain disagree about where one request ends and the next begins.</p>
+
+    <div class="wire">
+      <div class="wire-head">
+        <span class="k"><span class="sw" style="background:var(--fe)"></span>front-end boundary</span>
+        <span class="k"><span class="sw" style="background:var(--be)"></span>back-end boundary</span>
+        <span class="k"><span class="sw" style="background:rgba(203,69,27,.5)"></span>smuggled bytes</span>
+      </div>
+<pre>POST / HTTP/1.1
+Host: vulnerable-website.com
+Content-Length: 6
+Transfer-Encoding: chunked
+
+0
+<span class="beCut">— back-end (Transfer-Encoding): chunked body ends at "0" — request done —</span><span class="smug">G</span><span class="feCut">— front-end (Content-Length: 6): counted all six bytes, so "G" rode inside this request —</span></pre>
+    </div>
+    <p class="sec-sub" style="margin-top:14px">That single leaked byte turns the victim's next request into <span class="be-chip">GPOST&nbsp;…</span> — the smallest possible proof that the chain is desynchronised.</p>
+  </header>
+
+  <div class="howto">
+    <div class="how"><h3>One rhythm, eight parts</h3><p>Every technique uses the same 11-block layout. Learn the shape once; after that you only learn the differences.</p></div>
+    <div class="how"><h3>Two colours, always</h3><p><span class="fe-chip">teal = front-end</span> / structure. <span class="be-chip">coral = back-end</span> / the smuggled half. Same code on every page.</p></div>
+    <div class="how"><h3>Built to revisit</h3><p>Short blocks, recall questions, recap cards. Jump back into one topic without re-reading the rest.</p></div>
+  </div>
+
+  <div class="sec-h"><span class="n">/ contents</span><h2>The eight parts</h2></div>
+  <p class="sec-sub">Top four build the mechanism. Bottom four weaponise and operate it on real infrastructure.</p>
+
+  <div class="mods">
+
+    <a class="mod live" href="part-0.html">
+      <span class="idx">00</span>
+      <div class="body">
+        <h3>Foundations &amp; the 2026 state of desync</h3>
+        <p>Why desync exists at all, the parser-discrepancy mindset, and what's alive vs dead after Black Hat 2025.</p>
+        <div class="tags"><span class="t">boundary theory</span><span class="t">HIDDEN/VISIBLE/DISCREPANCY</span><span class="t">HTTP/1.1 Must Die</span><span class="t">misconceptions</span></div>
+      </div>
+      <span class="go">Read →</span>
+    </a>
+
+    <a class="mod live" href="part-1.html">
+      <span class="idx">01</span>
+      <div class="body">
+        <h3>HTTP/1.1 desync</h3>
+        <p>The classic and the current. From CL.TE / TE.CL / TE.TE to the no-Transfer-Encoding wave: CL.0, 0.CL, Expect.</p>
+        <div class="tags"><span class="t">CL.TE</span><span class="t">TE.CL</span><span class="t">TE.TE</span><span class="t">CL.0</span><span class="t">0.CL</span><span class="t">Expect</span></div>
+      </div>
+      <span class="go">Read →</span>
+    </a>
+
+    <a class="mod live" href="part-2.html">
+      <span class="idx">02</span>
+      <div class="body">
+        <h3>HTTP/2 &amp; protocol translation</h3>
+        <p>Where end-to-end HTTP/2 quietly becomes HTTP/1.1 again — and the ambiguity comes back.</p>
+        <div class="tags"><span class="t">H2.CL</span><span class="t">H2.TE</span><span class="t">downgrade</span><span class="t">request tunnelling</span></div>
+      </div>
+      <span class="go">Read →</span>
+    </a>
+
+    <a class="mod live" href="part-3.html">
+      <span class="idx">03</span>
+      <div class="body">
+        <h3>Client-side &amp; browser-powered desync</h3>
+        <p>Desync that needs no malicious proxy — the victim's own browser delivers the payload.</p>
+        <div class="tags"><span class="t">CSD</span><span class="t">browser desync</span><span class="t">pause-based</span></div>
+      </div>
+      <span class="go">Read →</span>
+    </a>
+
+    <a class="mod weapon live" href="part-4.html">
+      <span class="idx">04</span>
+      <div class="body">
+        <h3>Impact chains</h3>
+        <p>Turning a boundary bug into stolen sessions, poisoned caches, and cross-tenant compromise.</p>
+        <div class="tags"><span class="t">queue poisoning</span><span class="t">cache poisoning</span><span class="t">cache deception</span><span class="t">cross-user</span></div>
+      </div>
+      <span class="go">Read →</span>
+    </a>
+
+    <a class="mod weapon live" href="part-5.html">
+      <span class="idx">05</span>
+      <div class="body">
+        <h3>Infrastructure &amp; architecture</h3>
+        <p>How CDNs, proxies and origin servers disagree — Akamai, Cloudflare/Pingora, NGINX, Envoy, HAProxy, ALB.</p>
+        <div class="tags"><span class="t">CDN</span><span class="t">reverse proxy</span><span class="t">API gateway</span><span class="t">service mesh</span></div>
+      </div>
+      <span class="go">Read →</span>
+    </a>
+
+    <a class="mod weapon live" href="part-6.html">
+      <span class="idx">06</span>
+      <div class="body">
+        <h3>Detection &amp; the pentest workflow</h3>
+        <p>Recon → fingerprint → parser-discrepancy hunt → confirm → exploit → prove impact. The full loop.</p>
+        <div class="tags"><span class="t">differential probing</span><span class="t">HTTP Request Smuggler v3</span><span class="t">single-packet</span></div>
+      </div>
+      <span class="go">Read →</span>
+    </a>
+
+    <a class="mod weapon live" href="part-7.html">
+      <span class="idx">07</span>
+      <div class="body">
+        <h3>The expert mindset</h3>
+        <p>How top researchers actually think: heuristics, fingerprinting strategy, differential analysis over payload spraying.</p>
+        <div class="tags"><span class="t">heuristics</span><span class="t">automation-first</span><span class="t">investigative thinking</span></div>
+      </div>
+      <span class="go">Read →</span>
+    </a>
+
+  </div>
+
+  <div class="sec-h"><span class="n">/ orientation</span><h2>The 2026 state, in one glance</h2></div>
+  <p class="sec-sub">The full version lives in Part 00. The short version:</p>
+  <div class="state">
+    <div class="state-grid">
+      <div class="alive">
+        <h4>Alive &amp; lucrative</h4>
+        <ul>
+          <li>CL.0 and 0.CL (no Transfer-Encoding needed)</li>
+          <li>Expect: 100-continue desync</li>
+          <li>HTTP/2 → HTTP/1.1 downgrade desync</li>
+          <li>Client-side &amp; browser-powered desync</li>
+          <li>$200k+ in 2025 bounties, tens of millions of sites</li>
+        </ul>
+      </div>
+      <div class="dead">
+        <h4>Mostly mitigated</h4>
+        <ul>
+          <li>Naive single-shot CL.TE / TE.CL on tier-1 CDNs</li>
+          <li>Classic <span style="font-family:var(--mono)">Transfer-Encoding: xchunked</span> obfuscation on hardened proxies</li>
+          <li>Anything relying on a careless origin that's since been patched</li>
+        </ul>
+      </div>
+      <div class="myth">
+        <h4>Unlearn these</h4>
+        <ul>
+          <li>"End-to-end HTTP/2 is immune" — the risk is the downgrade</li>
+          <li>"You need Transfer-Encoding" — CL.0 / 0.CL don't</li>
+          <li>"Timing tests are reliable" — latency noise lies</li>
+          <li>"The WAF will catch it" — smuggling tunnels under it</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span>DESYNC // FIELD MANUAL — for authorised testing &amp; lab targets only</span>
+    <span>Start → <a href="part-0.html" style="color:var(--fe)">Part 00</a></span>
+  </footer>
+
+</div>
+</body>
+</html>

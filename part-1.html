@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Part 01 · HTTP/1.1 desync — Desync Field Manual</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F4F6F2; --raised:#FFFFFF; --ink:#181B18; --ink-soft:#5C625A; --ink-faint:#8A8F88;
+  --line:#DCE0D8; --line-strong:#C4C9BF;
+  --fe:#0C7A84; --fe-soft:#DEEFEF; --fe-ink:#085059;
+  --be:#CB451B; --be-soft:#FAE6DE; --be-ink:#8A2C10;
+  --amber:#A86A08; --amber-soft:#F6ECD7;
+  --code-bg:#15181B; --code-ink:#E7E9E4; --code-faint:#7E867E;
+  --radius:14px; --radius-sm:9px;
+  --display:'Space Grotesk',ui-sans-serif,system-ui,sans-serif;
+  --body:ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,'SFMono-Regular',Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){
+:root{
+  --paper:#101315; --raised:#181B1E; --ink:#E9EBE6; --ink-soft:#9DA39B; --ink-faint:#6F756E;
+  --line:#262A2C; --line-strong:#343A3C;
+  --fe:#33BDC9; --fe-soft:#0E3331; --fe-ink:#7FE0E7;
+  --be:#FF7A4D; --be-soft:#3A1E13; --be-ink:#FFB494;
+  --amber:#E0A23A; --amber-soft:#322710;
+  --code-bg:#0B0E10; --code-ink:#E7E9E4; --code-faint:#6B736B;
+}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:920px;margin:0 auto;padding:0 24px}
+p{font-size:16px}
+em{font-style:italic}
+code{font-family:var(--mono);font-size:.86em;background:var(--raised);border:1px solid var(--line);padding:1px 5px;border-radius:4px}
+
+.pagebar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.pagebar .row{display:flex;align-items:center;justify-content:space-between;padding:14px 0}
+.mark{font-family:var(--mono);font-weight:700;font-size:13px;text-decoration:none;display:flex;align-items:center;gap:9px}
+.mark .dot{width:8px;height:8px;border-radius:50%;background:var(--be)}
+.mark b{color:var(--fe)}
+.crumb{font-family:var(--mono);font-size:12px;color:var(--ink-soft)}
+.navmini{display:flex;gap:8px}
+.navmini a{font-family:var(--mono);font-size:12px;text-decoration:none;padding:5px 11px;border:1px solid var(--line-strong);border-radius:7px;color:var(--ink-soft)}
+.navmini a:hover{border-color:var(--fe);color:var(--fe)}
+.navmini a.dis{opacity:.4;pointer-events:none}
+.rail{display:flex;gap:7px;overflow-x:auto;padding:11px 0;border-bottom:1px solid var(--line);scrollbar-width:thin}
+.rail a{flex:none;font-family:var(--mono);font-size:11px;text-decoration:none;color:var(--ink-soft);background:var(--raised);border:1px solid var(--line);padding:4px 10px;border-radius:999px;white-space:nowrap}
+.rail a:hover{border-color:var(--fe);color:var(--fe)}
+
+.phead{padding:52px 0 18px}
+.phead .pt{font-family:var(--mono);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--be);margin:0 0 14px}
+.phead h1{font-family:var(--display);font-weight:700;font-size:clamp(32px,5vw,52px);line-height:1.04;letter-spacing:-.02em;margin:0 0 18px}
+.phead .lede{font-size:18px;color:var(--ink-soft);max-width:64ch;margin:0}
+
+.block{padding:40px 0;border-top:1px solid var(--line)}
+.lbl{font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--ink-faint);margin:0 0 6px}
+.lbl b{color:var(--fe)}
+.block h2{font-family:var(--display);font-weight:500;font-size:25px;letter-spacing:-.01em;margin:0 0 18px}
+.block h3{font-family:var(--display);font-weight:500;font-size:17px;margin:26px 0 8px}
+
+.wire{margin:14px 0;background:var(--code-bg);border-radius:var(--radius);overflow:hidden;border:1px solid #000}
+.wire-head{display:flex;flex-wrap:wrap;gap:16px;align-items:center;padding:10px 16px;border-bottom:1px solid rgba(255,255,255,.08);font-family:var(--mono);font-size:11px;color:var(--code-faint)}
+.wire-head .k{display:inline-flex;align-items:center;gap:7px}
+.wire-head .sw{width:10px;height:10px;border-radius:2px}
+.wire pre{margin:0;padding:16px;font-family:var(--mono);font-size:12.5px;line-height:1.65;color:var(--code-ink);overflow-x:auto}
+.feCut{display:block;color:var(--code-faint);border-top:1px dashed var(--fe);margin:5px 0;padding-top:3px;font-size:11px}
+.beCut{display:block;color:var(--code-faint);border-top:1px dashed var(--be);margin:5px 0;padding-top:3px;font-size:11px}
+.smug{background:rgba(203,69,27,.24);color:#ffb79b;border-radius:3px;padding:0 2px}
+.lever{background:rgba(168,106,8,.28);color:#f2cf7e;border-radius:3px;padding:0 2px}
+
+.kg-root{display:inline-block;font-family:var(--mono);font-size:13px;background:var(--ink);color:var(--paper);padding:8px 14px;border-radius:8px;margin:0 0 16px}
+.kg{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.branch{border:1px solid var(--line);border-radius:var(--radius-sm);padding:14px 16px;background:var(--raised);border-left:3px solid var(--fe)}
+.branch.w{border-left-color:var(--be)}
+.branch h4{font-family:var(--display);font-weight:500;font-size:14px;margin:0 0 4px}
+.branch p{font-size:12.5px;color:var(--ink-soft);margin:0 0 9px}
+.leaves{display:flex;flex-wrap:wrap;gap:6px}
+.leaf{font-family:var(--mono);font-size:11.5px;background:var(--fe-soft);color:var(--fe-ink);padding:2px 8px;border-radius:5px}
+.branch.w .leaf{background:var(--be-soft);color:var(--be-ink)}
+
+.model{background:var(--fe-soft);border:1px solid var(--fe);border-radius:var(--radius);padding:20px 24px}
+.model .one{font-family:var(--display);font-size:18px;font-weight:500;color:var(--fe-ink);margin:0 0 12px}
+.model p{color:var(--ink);margin:0}
+.model .meta{font-size:14.5px;color:var(--ink-soft);margin-top:12px}
+
+/* technique card */
+.tech{border:1px solid var(--line);border-radius:var(--radius);padding:4px 22px 20px;margin:18px 0;background:var(--raised)}
+.tech-h{display:flex;align-items:center;gap:12px;margin:18px 0 2px;flex-wrap:wrap}
+.badge{font-family:var(--mono);font-weight:700;font-size:13px;padding:4px 10px;border-radius:7px;background:var(--ink);color:var(--paper)}
+.tech-h h3{margin:0;font-size:16px}
+.reads{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 4px}
+.read{border-radius:var(--radius-sm);padding:11px 14px;font-size:13.5px}
+.read.fe{background:var(--fe-soft);color:var(--fe-ink)}
+.read.be{background:var(--be-soft);color:var(--be-ink)}
+.read b{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.04em;margin-bottom:3px;opacity:.85}
+.when{font-size:14px;color:var(--ink-soft);margin:10px 0 0;padding-left:14px;border-left:2px solid var(--line-strong)}
+.when b{color:var(--ink)}
+
+.cls{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:14px 0}
+
+.chk{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.q{display:grid;grid-template-columns:200px 1fr;gap:16px;border:1px solid var(--line);border-radius:var(--radius-sm);padding:13px 16px;background:var(--raised)}
+.q .ask{font-family:var(--mono);font-size:12.5px;color:var(--be-ink)}
+.q .ans{font-size:14.5px;color:var(--ink)}
+
+.tree{font-family:var(--mono);font-size:13px;background:var(--raised);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;line-height:1.9;overflow-x:auto}
+.tree .yes{color:var(--be-ink)}
+.tree .br{color:var(--ink-faint)}
+.tree .hit{background:var(--fe-soft);color:var(--fe-ink);padding:1px 6px;border-radius:4px}
+
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13.5px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--mono);font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-faint);font-weight:500}
+td code{font-size:12px}
+tbody tr:hover{background:var(--raised)}
+
+.lab{border:1px dashed var(--line-strong);border-radius:var(--radius);padding:4px 22px 18px;background:var(--raised);margin:16px 0}
+.lab .tagrow{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 4px}
+.lab .tagrow span{font-family:var(--mono);font-size:11px;background:var(--amber-soft);color:var(--amber);padding:2px 8px;border-radius:5px}
+.ascii{font-family:var(--mono);font-size:12.5px;white-space:pre;background:var(--code-bg);color:var(--code-ink);padding:16px;border-radius:var(--radius-sm);overflow-x:auto;line-height:1.55}
+ol,ul{font-size:15px}
+ol li,ul li{margin:6px 0}
+
+.mcq{border:1px solid var(--line);border-radius:var(--radius-sm);margin:10px 0;background:var(--raised);overflow:hidden}
+.mcq summary{cursor:pointer;padding:14px 18px;font-size:15px;list-style:none;display:flex;gap:12px;align-items:flex-start}
+.mcq summary::-webkit-details-marker{display:none}
+.mcq summary .qn{font-family:var(--mono);font-size:12px;color:var(--be);flex:none;margin-top:2px}
+.mcq summary:hover{color:var(--fe)}
+.mcq[open] summary{border-bottom:1px solid var(--line);background:var(--paper)}
+.mcq .ans{padding:14px 18px 16px 42px;font-size:14.5px;color:var(--ink-soft)}
+.mcq .ans b{color:var(--fe)}
+.opts{padding:0 18px 8px 42px;font-family:var(--mono);font-size:13px;color:var(--ink-soft)}
+.opts span{display:block;margin:3px 0}
+
+.recap{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:8px}
+.rc{border:1px solid var(--line);border-left:3px solid var(--be);border-radius:0 var(--radius-sm) var(--radius-sm) 0;padding:14px 16px;background:var(--raised)}
+.rc .n{font-family:var(--mono);font-size:12px;color:var(--be);margin:0 0 5px}
+.rc p{font-size:14px;margin:0}
+
+.pager{display:flex;justify-content:space-between;gap:12px;margin:44px 0 60px;padding-top:24px;border-top:1px solid var(--line)}
+.pager a{flex:1;text-decoration:none;border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;transition:border-color .15s}
+.pager a:hover{border-color:var(--fe)}
+.pager .dir{font-family:var(--mono);font-size:11px;color:var(--ink-faint)}
+.pager .ti{font-family:var(--display);font-size:16px;font-weight:500;margin-top:3px}
+.pager .next{text-align:right}
+
+@media(max-width:740px){
+  .kg,.recap,.reads{grid-template-columns:1fr}
+  .cls{grid-template-columns:repeat(2,1fr)}
+  .q{grid-template-columns:1fr;gap:6px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="pagebar">
+  <div class="wrap">
+    <div class="row">
+      <a class="mark" href="index.html"><span class="dot"></span><span><b>DESYNC</b> // MANUAL</span></a>
+      <span class="crumb">Part 01 / HTTP/1.1 desync</span>
+      <div class="navmini">
+        <a href="index.html">Home</a>
+        <a href="part-0.html">← Prev</a>
+        <a href="part-2.html">Next →</a>
+      </div>
+    </div>
+    <div class="rail">
+      <a href="#kg">01 · graph</a>
+      <a href="#model">02 · model</a>
+      <a href="#flow">03 · the six</a>
+      <a href="#mech">04 · mechanism</a>
+      <a href="#pattern">05 · pattern</a>
+      <a href="#tree">06 · decision</a>
+      <a href="#matrix">07 · surface</a>
+      <a href="#lab">08 · labs</a>
+      <a href="#case">09 · case study</a>
+      <a href="#mcq">10 · questions</a>
+      <a href="#recap">11 · recap</a>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <header class="phead">
+    <p class="pt">Part 01 · HTTP/1.1 desync</p>
+    <h1>Six ways to make two parsers disagree</h1>
+    <p class="lede">The classic trio that started it all — and the no-Transfer-Encoding wave that's paying out in 2026. Each technique is the same trick (a boundary disagreement) reached by a different lever. Learn to spot which lever the stack hands you.</p>
+  </header>
+
+  <!-- 01 KNOWLEDGE GRAPH -->
+  <section class="block" id="kg">
+    <p class="lbl"><b>block 01</b> · knowledge graph</p>
+    <h2>The six, grouped by lever</h2>
+    <div class="kg-root">root: front-end and back-end count the body differently</div>
+    <div class="kg">
+      <div class="branch"><h4>TE / CL contradiction</h4><p>Both length headers present; the two ends prefer different ones.</p><div class="leaves"><span class="leaf">CL.TE</span><span class="leaf">TE.CL</span></div></div>
+      <div class="branch"><h4>TE obfuscation</h4><p>A mangled Transfer-Encoding makes one hop fall back to CL.</p><div class="leaves"><span class="leaf">TE.TE</span></div></div>
+      <div class="branch w"><h4>No-TE wave (2022–2026)</h4><p>One end treats the body as zero-length. No Transfer-Encoding needed.</p><div class="leaves"><span class="leaf">CL.0</span><span class="leaf">0.CL</span></div></div>
+      <div class="branch w"><h4>Header-behaviour</h4><p>Expect / line-folding shift when and whether the body is read.</p><div class="leaves"><span class="leaf">Expect</span></div></div>
+    </div>
+    <p style="margin-top:14px">Left side (teal) is the world your old notes knew. Right side (coral) is where the money moved after mitigations killed naive TE tricks on tier-1 CDNs.</p>
+  </section>
+
+  <!-- 02 MENTAL MODEL -->
+  <section class="block" id="model">
+    <p class="lbl"><b>block 02</b> · mental model</p>
+    <h2>It always reduces to one question</h2>
+    <div class="model">
+      <p class="one">"Where does the front-end think the body ends, and where does the back-end think it ends?"</p>
+      <p>If those two answers differ by even one byte, everything after the shorter cut becomes a smuggled prefix. The six techniques are just six ways to force the two answers apart: by contradicting length headers (CL.TE / TE.CL), by mangling one of them (TE.TE), by making one end believe there's no body at all (CL.0 / 0.CL), or by abusing <code>Expect</code> to change <em>when</em> the body is even read.</p>
+      <p class="meta">Notice the naming convention: <strong>[front-end].[back-end]</strong>. <code>CL.TE</code> = front-end uses Content-Length, back-end uses Transfer-Encoding. <code>0.CL</code> = front-end treats it as zero-length, back-end uses Content-Length. Read the name and you already know who disagrees with whom.</p>
+    </div>
+  </section>
+
+  <!-- 03 THE SIX -->
+  <section class="block" id="flow">
+    <p class="lbl"><b>block 03</b> · the six, visualised</p>
+    <h2>Each lever as a boundary split</h2>
+    <p>Same legend on every diagram: <span style="color:var(--fe-ink);background:var(--fe-soft);padding:1px 6px;border-radius:4px;font-family:var(--mono);font-size:12px">front-end cut</span> · <span style="color:var(--be-ink);background:var(--be-soft);padding:1px 6px;border-radius:4px;font-family:var(--mono);font-size:12px">back-end cut</span> · <span class="smug" style="color:var(--be-ink)">smuggled bytes</span>.</p>
+
+    <!-- CL.TE -->
+    <div class="tech" id="clte">
+      <div class="tech-h"><span class="badge">CL.TE</span><h3>Front-end Content-Length, back-end Transfer-Encoding</h3></div>
+      <div class="wire"><div class="wire-head"><span class="k"><span class="sw" style="background:var(--fe)"></span>FE cut</span><span class="k"><span class="sw" style="background:var(--be)"></span>BE cut</span></div>
+<pre>POST / HTTP/1.1
+Host: vulnerable-website.com
+Content-Length: 6
+Transfer-Encoding: chunked
+
+0
+<span class="beCut">— back-end (TE): chunked body ends at the 0-chunk —</span><span class="smug">G</span><span class="feCut">— front-end (CL: 6): all six bytes belong to this request —</span></pre></div>
+      <div class="reads">
+        <div class="read fe"><b>front-end sees</b>One request, 6-byte body, complete.</div>
+        <div class="read be"><b>back-end sees</b>Empty chunked body, then a stray <code>G</code> → next request starts with <code>G</code> → <code>GPOST</code>.</div>
+      </div>
+      <p class="when"><b>Works when</b> the front-end prefers <code>Content-Length</code> and forwards the whole body, but the back-end prefers <code>Transfer-Encoding</code>. The historically most common variant.</p>
+    </div>
+
+    <!-- TE.CL -->
+    <div class="tech" id="tecl">
+      <div class="tech-h"><span class="badge">TE.CL</span><h3>Front-end Transfer-Encoding, back-end Content-Length</h3></div>
+      <div class="wire"><div class="wire-head"><span class="k"><span class="sw" style="background:var(--fe)"></span>FE cut</span><span class="k"><span class="sw" style="background:var(--be)"></span>BE cut</span></div>
+<pre>POST / HTTP/1.1
+Host: vulnerable-website.com
+Content-Length: 4
+Transfer-Encoding: chunked
+
+5c
+<span class="beCut">— back-end (CL: 4): body = "5c\r\n", stop —</span><span class="smug">GPOST /admin HTTP/1.1
+Host: vulnerable-website.com
+Content-Length: 10
+
+x=1
+</span>0
+<span class="feCut">— front-end (TE): one chunk + 0-terminator = one whole request —</span></pre></div>
+      <div class="reads">
+        <div class="read fe"><b>front-end sees</b>A valid chunked request (chunk <code>5c</code> then <code>0</code>), forwards it all.</div>
+        <div class="read be"><b>back-end sees</b>4-byte body, then <code>GPOST /admin…</code> as a brand-new request.</div>
+      </div>
+      <p class="when"><b>Works when</b> the front-end is chunked-aware but the back-end isn't (or prefers CL). Keep Burp's "Update Content-Length" <em>off</em> — the mismatch is the point.</p>
+    </div>
+
+    <!-- TE.TE -->
+    <div class="tech" id="tete">
+      <div class="tech-h"><span class="badge">TE.TE</span><h3>Both use Transfer-Encoding — but one is tricked into ignoring it</h3></div>
+      <div class="wire"><div class="wire-head"><span class="k"><span class="sw" style="background:var(--amber)"></span>obfuscation lever</span></div>
+<pre>POST / HTTP/1.1
+Host: vulnerable-website.com
+Content-Length: 4
+Transfer-Encoding: chunked
+<span class="lever">Transfer-Encoding: cow</span>
+
+5c
+GPOST /admin HTTP/1.1
+...
+0
+</pre></div>
+      <div class="reads">
+        <div class="read fe"><b>one hop</b>Honours the valid TE, stays chunked.</div>
+        <div class="read be"><b>other hop</b>Chokes on the malformed second TE, drops TE entirely, falls back to <code>Content-Length</code>.</div>
+      </div>
+      <p class="when"><b>Works when</b> a header-obfuscation trick desyncs TE parsing. The instant one hop ignores TE, you're back to a CL.TE or TE.CL. Obfuscation menu: <code>Transfer-Encoding: chunked</code> with a leading space/tab, <code>xchunked</code>, a trailing newline before the value, duplicated headers, <code>identity, chunked</code>, a vertical-tab byte. Try one mutation at a time and label each end.</p>
+    </div>
+
+    <!-- CL.0 -->
+    <div class="tech" id="cl0">
+      <div class="tech-h"><span class="badge">CL.0</span><h3>Front-end Content-Length, back-end ignores it (treats as zero)</h3></div>
+      <div class="wire"><div class="wire-head"><span class="k"><span class="sw" style="background:var(--fe)"></span>FE cut</span><span class="k"><span class="sw" style="background:var(--be)"></span>BE cut</span></div>
+<pre>POST /assets/logo.svg HTTP/1.1
+Host: vulnerable-website.com
+Connection: keep-alive
+Content-Length: 30
+<span class="beCut">— back-end: this endpoint ignores the body → request ends here —</span>
+<span class="smug">GET /admin HTTP/1.1
+Foo: x</span>
+<span class="feCut">— front-end (CL: 30): all 30 bytes belong to the POST —</span></pre></div>
+      <div class="reads">
+        <div class="read fe"><b>front-end sees</b>A POST with a 30-byte body, complete.</div>
+        <div class="read be"><b>back-end sees</b>A bodyless POST to a static endpoint, then <code>GET /admin</code> as the next request on the kept-alive socket.</div>
+      </div>
+      <p class="when"><b>Works when</b> the back-end ignores <code>Content-Length</code> on certain endpoints — static assets, redirects, or routes that error <em>without</em> draining the body — and keeps the connection open. No Transfer-Encoding involved at all. This is the workhorse of browser-powered desync (Part 03).</p>
+    </div>
+
+    <!-- 0.CL -->
+    <div class="tech" id="zerocl">
+      <div class="tech-h"><span class="badge">0.CL</span><h3>Front-end treats it as zero-length, back-end honours Content-Length</h3></div>
+      <div class="wire"><div class="wire-head"><span class="k"><span class="sw" style="background:var(--fe)"></span>FE cut</span><span class="k"><span class="sw" style="background:var(--be)"></span>BE cut</span></div>
+<pre>POST /redirect HTTP/1.1
+Host: vulnerable-website.com
+Content-Length: 23
+<span class="feCut">— front-end: treats CL as 0 → request "done", body isn't its problem —</span>
+<span class="smug">GET /admin HTTP/1.1
+X: Y</span>
+<span class="beCut">— back-end (CL: 23): reads those bytes as this request's body —</span></pre></div>
+      <div class="reads">
+        <div class="read fe"><b>front-end sees</b>A bodyless request — and never inspects the smuggled bytes.</div>
+        <div class="read be"><b>back-end sees</b>A 23-byte body. The mismatch runs the <em>other</em> way from CL.0.</div>
+      </div>
+      <p class="when"><b>Works when</b> the front-end zero-lengths a request the back-end still reads a body for. The 2025 star (<em>HTTP/1.1 Must Die</em>) — but it has a catch: the <strong>0.CL deadlock</strong>. Because the front-end thinks it's done while the back-end is still reading, you need an <strong>early-response gadget (ERG)</strong> — a 302 redirect or static asset that makes the back-end respond before fully draining the body — to break the stalemate and land the smuggle. See block 04.</p>
+    </div>
+
+    <!-- Expect -->
+    <div class="tech" id="expect">
+      <div class="tech-h"><span class="badge">Expect</span><h3>Expect: 100-continue shifts when the body is read</h3></div>
+      <div class="wire"><div class="wire-head"><span class="k"><span class="sw" style="background:var(--amber)"></span>timing / folding lever</span></div>
+<pre>OPTIONS / HTTP/1.1
+Host: vulnerable-website.com
+<span class="lever">Expect: 100-continue</span>
+Content-Length: 39
+   <span class="lever">(obsolete line folding — leading whitespace continuation)</span>
+
+GET /admin HTTP/1.1
+Host: vulnerable-website.com</pre></div>
+      <div class="reads">
+        <div class="read fe"><b>one hop</b>Waits for / injects an interim <code>100 Continue</code> and handles the body on one schedule.</div>
+        <div class="read be"><b>other hop</b>Reads the body on a different schedule, or parses the folded header differently → boundary disagreement.</div>
+      </div>
+      <p class="when"><b>Works when</b> two hops handle the <code>Expect: 100-continue</code> dance — and the interim response, and any obsolete line folding — inconsistently. This is the shape behind Akamai's <code>CVE-2025-32094</code> (block 09): an <code>OPTIONS</code> request, <code>Expect</code>, and line folding combined into a real-world edge desync.</p>
+    </div>
+  </section>
+
+  <!-- 04 MECHANISM -->
+  <section class="block" id="mech">
+    <p class="lbl"><b>block 04</b> · mechanism</p>
+    <h2>All six on one comparison grid</h2>
+    <table>
+      <thead><tr><th>Variant</th><th>Front-end length source</th><th>Back-end length source</th><th>Key precondition</th></tr></thead>
+      <tbody>
+        <tr><td><code>CL.TE</code></td><td>Content-Length</td><td>Transfer-Encoding</td><td>Both headers accepted; BE prefers TE</td></tr>
+        <tr><td><code>TE.CL</code></td><td>Transfer-Encoding</td><td>Content-Length</td><td>FE prefers TE; BE prefers CL</td></tr>
+        <tr><td><code>TE.TE</code></td><td>TE (one end)</td><td>CL after dropping mangled TE</td><td>Obfuscation makes one hop ignore TE</td></tr>
+        <tr><td><code>CL.0</code></td><td>Content-Length</td><td>ignores body (=0)</td><td>BE skips body on some endpoints; keep-alive</td></tr>
+        <tr><td><code>0.CL</code></td><td>ignores body (=0)</td><td>Content-Length</td><td>FE zero-lengths; needs an early-response gadget</td></tr>
+        <tr><td><code>Expect</code></td><td>varies (100-continue timing)</td><td>varies</td><td>Asymmetric Expect / interim-response / folding handling</td></tr>
+      </tbody>
+    </table>
+
+    <h3>The 0.CL deadlock and early-response gadgets</h3>
+    <p>0.CL has a chicken-and-egg problem. The front-end believes the request finished (zero-length) and won't forward more until it sees a response; the back-end is still blocked reading <code>Content-Length</code> bytes that, from the front-end's view, belong to a <em>future</em> request. Nothing moves. An <strong>early-response gadget</strong> escapes it: an endpoint that makes the back-end emit a response <em>before</em> it finishes draining the body — typically a <code>301/302</code> redirect or a static asset that responds on headers alone. With the back-end's early response in hand, the front-end unblocks, the leftover bytes land as a smuggled prefix, and you're poisoning the connection. Researchers also convert a stubborn 0.CL into a CL.0 via a "double desync" when a clean ERG isn't available.</p>
+
+    <h3>Why CL.0 loves boring endpoints</h3>
+    <p>CL.0 thrives precisely where developers assume no body exists: <code>GET</code>-style routes that still accept a POST, static files, health checks, and error paths that reject a request <em>without</em> reading its body off the socket. Those are the endpoints to enumerate first — not the rich API routes everyone else is fuzzing.</p>
+  </section>
+
+  <!-- 05 PATTERN -->
+  <section class="block" id="pattern">
+    <p class="lbl"><b>block 05</b> · pattern recognition</p>
+    <h2>What each signal is telling you</h2>
+    <div class="chk">
+      <div class="q"><div class="ask">Follow-up request hangs</div><div class="ans">A back-end is blocked waiting for bytes that never came → classic <code>CL.TE</code> / <code>TE.CL</code> timing tell. A hint, not proof — confirm with a response signal.</div></div>
+      <div class="q"><div class="ask">404 on a request that should be 200</div><div class="ans">Your smuggled prefix (<code>GET /hopefully404…</code>) reached the back-end → strong <code>CL.0</code> / <code>0.CL</code> signal. This is the preferred confirmation over timing.</div></div>
+      <div class="q"><div class="ask">Static asset / redirect endpoints behave oddly under POST</div><div class="ans">Body-ignoring routes are CL.0 candidates, and redirects double as early-response gadgets for 0.CL. Map them early.</div></div>
+      <div class="q"><div class="ask">A header mutation changes one hop's behaviour but not the other</div><div class="ans">That's your DISCREPANCY (Part 00). Mangled <code>Transfer-Encoding</code> → <code>TE.TE</code>; <code>Expect</code> changing framing → Expect desync.</div></div>
+      <div class="q"><div class="ask">Edge speaks HTTP/2</div><div class="ans">Every variant here has an HTTP/2-downgrade cousin (<code>H2.CL</code>, <code>H2.TE</code>, <code>H2.0</code>). Hold that thought for Part 02.</div></div>
+    </div>
+  </section>
+
+  <!-- 06 DECISION TREE -->
+  <section class="block" id="tree">
+    <p class="lbl"><b>block 06</b> · decision tree</p>
+    <h2>Picking the HTTP/1.1 variant</h2>
+    <div class="tree">
+<span class="br">│</span> upstream HTTP/1.1 + keep-alive confirmed
+<span class="br">├─</span> both CL and TE accepted? <span class="yes">yes ─►</span> probe precedence
+<span class="br">│      ├─</span> BE follows TE ─► <span class="hit">CL.TE</span>
+<span class="br">│      ├─</span> BE follows CL ─► <span class="hit">TE.CL</span>
+<span class="br">│      └─</span> only desyncs when TE is mangled ─► <span class="hit">TE.TE</span>
+<span class="br">│</span>
+<span class="br">├─</span> no TE in play? <span class="yes">yes ─►</span> is there a body-length disagreement?
+<span class="br">│      ├─</span> BE ignores body on some route ─► <span class="hit">CL.0</span>
+<span class="br">│      └─</span> FE zero-lengths, BE reads body ─► <span class="hit">0.CL</span> (find an early-response gadget)
+<span class="br">│</span>
+<span class="br">└─</span> Expect/100-continue changes framing? ─► <span class="hit">Expect desync</span>
+    </div>
+  </section>
+
+  <!-- 07 MATRIX -->
+  <section class="block" id="matrix">
+    <p class="lbl"><b>block 07</b> · attack-surface matrix</p>
+    <h2>Symptom → suspect → next move</h2>
+    <table>
+      <thead><tr><th>Observed</th><th>Likely cause</th><th>Suspect</th><th>Next test</th></tr></thead>
+      <tbody>
+        <tr><td>2nd response shows <code>GPOST</code></td><td>Smuggled method glued on</td><td><code>CL.TE</code> / <code>TE.CL</code></td><td>Confirm direction, then weaponise</td></tr>
+        <tr><td>Follow-up to <code>/</code> returns 404</td><td>Smuggled <code>GET /hopefully404</code> consumed it</td><td><code>CL.0</code> / <code>0.CL</code></td><td>Enumerate body-ignoring endpoints</td></tr>
+        <tr><td>Desync only with mangled TE</td><td>One hop drops Transfer-Encoding</td><td><code>TE.TE</code></td><td>One obfuscation per probe, label both ends</td></tr>
+        <tr><td>0.CL probe stalls / no effect</td><td>The deadlock</td><td><code>0.CL</code></td><td>Add a 302/static early-response gadget</td></tr>
+        <tr><td><code>Expect: 100-continue</code> shifts response</td><td>Asymmetric Expect handling</td><td>Expect desync</td><td>Combine with OPTIONS / line folding</td></tr>
+        <tr><td>POST to static asset keeps socket open</td><td>Body ignored, no connection close</td><td><code>CL.0</code></td><td>Smuggle a prefix down the reused socket</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 08 LABS -->
+  <section class="block" id="lab">
+    <p class="lbl"><b>block 08</b> · hypothetical labs</p>
+    <h2>Two builds to feel the split</h2>
+
+    <div class="lab">
+      <div class="tagrow"><span>lab 1A</span><span>classic trio</span><span>~30 min</span></div>
+      <h3>Objective</h3>
+      <p>Confirm a CL.TE and a TE.CL on the same two-hop chain, and watch the smuggled <code>GPOST</code> surface on a second request.</p>
+      <div class="ascii">  you ─►  [ front proxy ]  ──keep-alive──►  [ origin ]
+            CL.TE build:  FE=Content-Length    BE=Transfer-Encoding
+            TE.CL build:  FE=Transfer-Encoding  BE=Content-Length</div>
+      <h3>Expected findings</h3>
+      <ul><li>CL.TE: send <code>CL: 6 / 0 / G</code> twice → second response shows an unknown method <code>GPOST</code>.</li><li>TE.CL: send the <code>5c … GPOST … 0</code> body twice → second response reflects the smuggled <code>GPOST /admin</code>.</li></ul>
+      <h3>Burp workflow</h3>
+      <ol><li>Repeater → paste the probe; turn <strong>off</strong> "Update Content-Length".</li><li>Group with a normal request; send down a single connection in sequence.</li><li>Read the <em>second</em> response.</li></ol>
+      <h3>Troubleshooting</h3>
+      <ul><li>No effect → wrong direction; run Part 00's distinct-response confirmation first to avoid poisoning the socket blindly.</li><li>CL auto-fixed → the update toggle is still on, or a normaliser sits in the path.</li></ul>
+    </div>
+
+    <div class="lab">
+      <div class="tagrow"><span>lab 1B</span><span>no-TE wave</span><span>~40 min</span></div>
+      <h3>Objective</h3>
+      <p>Trigger a CL.0 on a body-ignoring endpoint, then attempt the 0.CL variant and escape the deadlock with an early-response gadget.</p>
+      <div class="ascii">  CL.0:  POST /static/*  with  Content-Length + keep-alive
+                 └─ back-end ignores body → smuggled GET lands on next request
+  0.CL:  front-end zero-lengths  +  302 redirect endpoint as the ERG</div>
+      <h3>Expected findings</h3>
+      <ul><li>CL.0: a follow-up to <code>/</code> returns the smuggled route's response (e.g. a 404 from <code>GET /hopefully404</code>).</li><li>0.CL: without an ERG the probe stalls; add a redirect/static endpoint and the prefix lands.</li></ul>
+      <h3>Burp workflow</h3>
+      <ol><li>Enumerate static + redirect endpoints; mark any that don't drain the body.</li><li>Disable CL auto-update; set <code>Connection: keep-alive</code>.</li><li>Group probe + benign follow-up on one connection; inspect the follow-up's response.</li></ol>
+      <h3>Troubleshooting</h3>
+      <ul><li>Stall on 0.CL → no early response; pick a 302 or static-asset route as the gadget.</li><li>Connection closes → endpoint drains/closes; choose a route that keeps the socket alive.</li></ul>
+    </div>
+  </section>
+
+  <!-- 09 CASE STUDY -->
+  <section class="block" id="case">
+    <p class="lbl"><b>block 09</b> · case study</p>
+    <h2>The no-TE wave hits the edge (2025)</h2>
+    <p><strong>Architecture.</strong> A tier-1 CDN edge terminating modern protocols from clients and re-emitting HTTP/1.1 to origin over reused connections — exactly the chained-parser shape that makes desync structural.</p>
+    <p><strong>Vulnerability.</strong> Two threads converged in <em>HTTP/1.1 Must Die</em> (Black Hat USA / DEF CON 2025). First, the <code>0.CL</code> family proved that you never needed Transfer-Encoding — a plain length disagreement on the right endpoint is enough, which sidestepped a decade of TE-focused mitigations. Second, Akamai's edge carried <code>CVE-2025-32094</code>: an <code>OPTIONS</code> request bearing <code>Expect: 100-continue</code> and obsolete line folding made two servers in the path disagree on the body boundary, smuggling a second request inside the first.</p>
+    <p><strong>Discovery.</strong> Not a payload list — systematic differential probing across header permutations, classifying each end's reaction and chasing every discrepancy. The same season, a request-smuggling flaw was resolved in Cloudflare's Pingora proxy. Tooling kept pace: HTTP Request Smuggler v3 shipped parser-discrepancy scanning so the hunt could be automated.</p>
+    <p><strong>Exploitation &amp; impact.</strong> The 0.CL deadlock was escaped with early-response gadgets (redirects, static assets), then chained into request hijacking and response/cache poisoning. Across the campaign, the affected surface ran to tens of millions of sites and the collaborating hunters earned $200,000+ in bounties.</p>
+    <p><strong>Lessons.</strong> (1) Mitigations that target a <em>mechanism</em> (Transfer-Encoding) miss the <em>class</em> (boundary disagreement) — 0.CL walked straight around them. (2) "Boring" verbs and endpoints (<code>OPTIONS</code>, static assets, redirects) are where the modern bugs live. (3) Even hardened edges fall to one untested permutation; probe, don't assume.</p>
+  </section>
+
+  <!-- 10 MCQ -->
+  <section class="block" id="mcq">
+    <p class="lbl"><b>block 10</b> · advanced questions</p>
+    <h2>Ten on the HTTP/1.1 family</h2>
+
+    <details class="mcq"><summary><span class="qn">Q1</span><span>In a CL.TE attack, which server forwards the smuggled bytes as part of the first request's body, and which re-interprets them as a new request?</span></summary>
+      <div class="opts"><span>A. Back-end forwards, front-end re-interprets</span><span>B. Front-end forwards (Content-Length), back-end re-interprets (Transfer-Encoding)</span><span>C. Both forward identically</span><span>D. Neither — it's a client bug</span></div>
+      <div class="ans"><b>B.</b> Front-end counts the full <code>Content-Length</code> and forwards everything; the back-end terminates the chunked body at the <code>0</code> chunk, so the trailing bytes become the start of the next request.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q2</span><span>Why did the 0.CL family render a decade of Transfer-Encoding-focused mitigations largely irrelevant?</span></summary>
+      <div class="opts"><span>A. It uses HTTP/3</span><span>B. It needs no Transfer-Encoding header — the disagreement is purely about body length / presence</span><span>C. It only targets caches</span><span>D. It was already patched</span></div>
+      <div class="ans"><b>B.</b> Defences that scrutinise or normalise TE can't catch a desync that never uses TE. 0.CL/CL.0 disagree on whether a body exists at all, sidestepping that entire control surface.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q3</span><span>What is the "0.CL deadlock," and how is it broken?</span></summary>
+      <div class="opts"><span>A. A TLS handshake loop; fixed by SNI</span><span>B. FE thinks the request is done while BE still reads the body; broken with an early-response gadget</span><span>C. A rate limit; broken by slowing down</span><span>D. It cannot be broken</span></div>
+      <div class="ans"><b>B.</b> The front-end won't advance until it sees a response; the back-end is blocked reading <code>Content-Length</code> bytes. An early-response gadget (302 redirect, static asset) makes the back-end respond early, unblocking the front-end so the prefix lands.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q4</span><span>For CL.0, which endpoints are the highest-value targets to enumerate first?</span></summary>
+      <div class="opts"><span>A. Rich JSON API routes</span><span>B. Static assets, redirects, and error paths that don't drain the request body</span><span>C. Login forms only</span><span>D. WebSocket upgrades</span></div>
+      <div class="ans"><b>B.</b> CL.0 needs the back-end to ignore the body. Routes that respond without reading the body off the socket — static files, redirects, header-only errors — are exactly where that happens.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q5</span><span>A target only desyncs when you send a second, malformed <code>Transfer-Encoding</code> header. What are you looking at?</span></summary>
+      <div class="opts"><span>A. CL.0</span><span>B. TE.TE — one hop ignores the mangled TE and falls back to Content-Length</span><span>C. Expect desync</span><span>D. A false positive</span></div>
+      <div class="ans"><b>B.</b> TE.TE is a TE-vs-TE disagreement induced by obfuscation. The moment one hop drops the mangled header and reverts to CL, you effectively have a CL.TE or TE.CL.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q6</span><span>Why is a follow-up 404 a stronger confirmation signal than a timing delay for CL.0?</span></summary>
+      <div class="opts"><span>A. 404s are faster</span><span>B. The 404 proves your smuggled request (e.g. GET /hopefully404) actually executed; a delay could be ordinary latency</span><span>C. Timing only works on HTTP/2</span><span>D. They're equally strong</span></div>
+      <div class="ans"><b>B.</b> A distinct, attacker-chosen response (a 404 from a path you smuggled) is causally tied to the desync. A delay is circumstantial and easily faked by network noise.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q7</span><span>You're testing TE.CL in Burp and your smuggle keeps failing. The most common foot-gun is:</span></summary>
+      <div class="opts"><span>A. HTTP/2 is enabled</span><span>B. "Update Content-Length" is left on, silently fixing your deliberate mismatch</span><span>C. The Host header is missing</span><span>D. TLS 1.3</span></div>
+      <div class="ans"><b>B.</b> TE.CL depends on a wrong <code>Content-Length</code>. If Burp auto-corrects it, the disagreement evaporates and the attack can't work.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q8</span><span>The Akamai CVE-2025-32094 desync combined which ingredients?</span></summary>
+      <div class="opts"><span>A. GET + cookies + JSON</span><span>B. OPTIONS + Expect: 100-continue + obsolete line folding</span><span>C. HEAD + range requests</span><span>D. WebSocket + gzip</span></div>
+      <div class="ans"><b>B.</b> An <code>OPTIONS</code> request with <code>Expect: 100-continue</code> and obsolete line folding made two servers in the path disagree on the body boundary — a real-world Expect-based edge desync.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q9</span><span>Reading the variant name <code>0.CL</code>, what does it immediately tell you about the two ends?</span></summary>
+      <div class="opts"><span>A. Both treat the body as zero</span><span>B. Front-end treats it as zero-length; back-end uses Content-Length</span><span>C. Front-end uses Content-Length; back-end treats it as zero</span><span>D. Nothing — the name is arbitrary</span></div>
+      <div class="ans"><b>B.</b> The convention is <code>[front-end].[back-end]</code>. <code>0.CL</code> = front-end zero, back-end Content-Length. (Its mirror, <code>CL.0</code>, is front-end Content-Length, back-end zero.)</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q10</span><span>Why does Expect-based desync often pair with "boring" methods like OPTIONS and with line folding?</span></summary>
+      <div class="opts"><span>A. They're faster to send</span><span>B. Unusual method + interim-response handling + a deprecated parsing feature maximise the chance two hops diverge</span><span>C. OPTIONS bypasses TLS</span><span>D. Line folding compresses the request</span></div>
+      <div class="ans"><b>B.</b> Desync hunting is about finding where two parsers diverge. Rarely-exercised code paths — odd methods, the 100-continue dance, obsolete line folding — are exactly where implementations disagree, because they're under-tested.</div></details>
+  </section>
+
+  <!-- 11 RECAP -->
+  <section class="block" id="recap">
+    <p class="lbl"><b>block 11</b> · recap</p>
+    <h2>Carry these into Part 02</h2>
+    <div class="recap">
+      <div class="rc"><p class="n">01</p><p>Read the name: <code>[FE].[BE]</code>. It tells you who counts the body which way before you send a single byte.</p></div>
+      <div class="rc"><p class="n">02</p><p>The classic trio (CL.TE / TE.CL / TE.TE) is TE-centric. The 2026 money is no-TE: CL.0 and 0.CL.</p></div>
+      <div class="rc"><p class="n">03</p><p>CL.0 lives on boring, body-ignoring endpoints. Enumerate static assets, redirects, and header-only errors first.</p></div>
+      <div class="rc"><p class="n">04</p><p>0.CL stalls without an early-response gadget. A 302 or static asset breaks the deadlock.</p></div>
+      <div class="rc"><p class="n">05</p><p>Confirm with a smuggled-route response (a 404 you caused), not a timing delay. And keep Burp's CL auto-update <em>off</em>.</p></div>
+      <div class="rc"><p class="n">06</p><p>Every variant here has an HTTP/2-downgrade cousin. That's Part 02.</p></div>
+    </div>
+  </section>
+
+  <nav class="pager">
+    <a href="part-0.html"><div class="dir">← prev</div><div class="ti">Part 00 · Foundations</div></a>
+    <a class="next" href="part-2.html"><div class="dir">next →</div><div class="ti">Part 02 · HTTP/2 &amp; translation</div></a>
+  </nav>
+
+</div>
+</body>
+</html>

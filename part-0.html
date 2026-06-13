@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Part 00 · Foundations &amp; the 2026 state — Desync Field Manual</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F4F6F2; --raised:#FFFFFF; --ink:#181B18; --ink-soft:#5C625A; --ink-faint:#8A8F88;
+  --line:#DCE0D8; --line-strong:#C4C9BF;
+  --fe:#0C7A84; --fe-soft:#DEEFEF; --fe-ink:#085059;
+  --be:#CB451B; --be-soft:#FAE6DE; --be-ink:#8A2C10;
+  --amber:#A86A08; --amber-soft:#F6ECD7;
+  --code-bg:#15181B; --code-ink:#E7E9E4; --code-faint:#7E867E;
+  --radius:14px; --radius-sm:9px;
+  --display:'Space Grotesk',ui-sans-serif,system-ui,sans-serif;
+  --body:ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,'SFMono-Regular',Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){
+:root{
+  --paper:#101315; --raised:#181B1E; --ink:#E9EBE6; --ink-soft:#9DA39B; --ink-faint:#6F756E;
+  --line:#262A2C; --line-strong:#343A3C;
+  --fe:#33BDC9; --fe-soft:#0E3331; --fe-ink:#7FE0E7;
+  --be:#FF7A4D; --be-soft:#3A1E13; --be-ink:#FFB494;
+  --amber:#E0A23A; --amber-soft:#322710;
+  --code-bg:#0B0E10; --code-ink:#E7E9E4; --code-faint:#6B736B;
+}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:920px;margin:0 auto;padding:0 24px}
+p{font-size:16px}
+em{font-style:italic}
+code{font-family:var(--mono);font-size:.86em;background:var(--raised);border:1px solid var(--line);padding:1px 5px;border-radius:4px}
+
+/* page bar */
+.pagebar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.pagebar .row{display:flex;align-items:center;justify-content:space-between;padding:14px 0}
+.mark{font-family:var(--mono);font-weight:700;font-size:13px;text-decoration:none;display:flex;align-items:center;gap:9px}
+.mark .dot{width:8px;height:8px;border-radius:50%;background:var(--be)}
+.mark b{color:var(--fe)}
+.crumb{font-family:var(--mono);font-size:12px;color:var(--ink-soft)}
+.navmini{display:flex;gap:8px}
+.navmini a{font-family:var(--mono);font-size:12px;text-decoration:none;padding:5px 11px;border:1px solid var(--line-strong);border-radius:7px;color:var(--ink-soft)}
+.navmini a:hover{border-color:var(--fe);color:var(--fe)}
+.navmini a.dis{opacity:.4;pointer-events:none}
+
+/* anchor rail */
+.rail{display:flex;gap:7px;overflow-x:auto;padding:11px 0;border-bottom:1px solid var(--line);scrollbar-width:thin}
+.rail a{flex:none;font-family:var(--mono);font-size:11px;text-decoration:none;color:var(--ink-soft);background:var(--raised);border:1px solid var(--line);padding:4px 10px;border-radius:999px;white-space:nowrap}
+.rail a:hover{border-color:var(--fe);color:var(--fe)}
+
+/* header */
+.phead{padding:52px 0 18px}
+.phead .pt{font-family:var(--mono);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--be);margin:0 0 14px}
+.phead h1{font-family:var(--display);font-weight:700;font-size:clamp(32px,5vw,52px);line-height:1.04;letter-spacing:-.02em;margin:0 0 18px}
+.phead .lede{font-size:18px;color:var(--ink-soft);max-width:64ch;margin:0}
+
+/* blocks */
+.block{padding:40px 0;border-top:1px solid var(--line)}
+.lbl{font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--ink-faint);margin:0 0 6px}
+.lbl b{color:var(--fe)}
+.block h2{font-family:var(--display);font-weight:500;font-size:25px;letter-spacing:-.01em;margin:0 0 18px}
+.block h3{font-family:var(--display);font-weight:500;font-size:17px;margin:26px 0 8px}
+
+/* wire motif */
+.wire{margin:22px 0;background:var(--code-bg);border-radius:var(--radius);overflow:hidden;border:1px solid #000}
+.wire-head{display:flex;flex-wrap:wrap;gap:16px;align-items:center;padding:10px 16px;border-bottom:1px solid rgba(255,255,255,.08);font-family:var(--mono);font-size:11px;color:var(--code-faint)}
+.wire-head .k{display:inline-flex;align-items:center;gap:7px}
+.wire-head .sw{width:10px;height:10px;border-radius:2px}
+.wire pre{margin:0;padding:18px 16px;font-family:var(--mono);font-size:13px;line-height:1.7;color:var(--code-ink);overflow-x:auto}
+.feCut{display:block;color:var(--code-faint);border-top:1px dashed var(--fe);margin:6px 0;padding-top:4px;font-size:11px}
+.beCut{display:block;color:var(--code-faint);border-top:1px dashed var(--be);margin:6px 0;padding-top:4px;font-size:11px}
+.smug{background:rgba(203,69,27,.24);color:#ffb79b;border-radius:3px;padding:0 2px}
+
+/* knowledge graph */
+.kg-root{display:inline-block;font-family:var(--mono);font-size:13px;background:var(--ink);color:var(--paper);padding:8px 14px;border-radius:8px;margin:0 0 16px}
+.kg{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.branch{border:1px solid var(--line);border-radius:var(--radius-sm);padding:14px 16px;background:var(--raised);border-left:3px solid var(--fe)}
+.branch.w{border-left-color:var(--be)}
+.branch h4{font-family:var(--display);font-weight:500;font-size:15px;margin:0 0 9px}
+.leaves{display:flex;flex-wrap:wrap;gap:6px}
+.leaf{font-family:var(--mono);font-size:11.5px;background:var(--fe-soft);color:var(--fe-ink);padding:2px 8px;border-radius:5px}
+.branch.w .leaf{background:var(--be-soft);color:var(--be-ink)}
+
+/* mental model */
+.model{background:var(--fe-soft);border:1px solid var(--fe);border-radius:var(--radius);padding:20px 24px}
+.model .one{font-family:var(--display);font-size:19px;font-weight:500;color:var(--fe-ink);margin:0 0 12px}
+.model p{color:var(--ink);margin:0}
+.model .meta{font-size:14.5px;color:var(--ink-soft);margin-top:12px}
+
+/* flow steps */
+.flow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;margin:8px 0;align-items:stretch}
+.fstep{background:var(--raised);border:1px solid var(--line);padding:16px 16px;position:relative}
+.fstep:nth-child(1){border-radius:var(--radius) 0 0 var(--radius)}
+.fstep:nth-child(3){border-radius:0 var(--radius) var(--radius) 0}
+.fstep .num{font-family:var(--mono);font-size:11px;color:var(--be);margin:0 0 7px}
+.fstep h4{font-family:var(--display);font-weight:500;font-size:15px;margin:0 0 6px}
+.fstep p{font-size:13.5px;color:var(--ink-soft);margin:0}
+.fstep:not(:last-child):after{content:"→";position:absolute;right:-9px;top:50%;transform:translateY(-50%);font-family:var(--mono);color:var(--ink-faint);background:var(--paper);z-index:2;padding:2px}
+
+/* classification grid */
+.cls{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:14px 0}
+.cls div{border:1px solid var(--line);border-radius:8px;padding:11px 10px;background:var(--raised);text-align:center}
+.cls .c{font-family:var(--mono);font-size:12px;font-weight:700;margin-bottom:4px}
+.cls .d{font-size:11.5px;color:var(--ink-soft);line-height:1.4}
+.cls .disc .c{color:var(--be)}
+
+/* checklist */
+.chk{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.q{display:grid;grid-template-columns:230px 1fr;gap:16px;border:1px solid var(--line);border-radius:var(--radius-sm);padding:13px 16px;background:var(--raised)}
+.q .ask{font-family:var(--mono);font-size:12.5px;color:var(--be-ink)}
+.q .ans{font-size:14.5px;color:var(--ink)}
+
+/* decision tree */
+.tree{font-family:var(--mono);font-size:13px;background:var(--raised);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;line-height:1.9;overflow-x:auto}
+.tree .node{color:var(--ink)}
+.tree .yes{color:var(--be-ink)}
+.tree .br{color:var(--ink-faint)}
+.tree .hit{background:var(--fe-soft);color:var(--fe-ink);padding:1px 6px;border-radius:4px}
+
+/* table */
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13.5px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--mono);font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-faint);font-weight:500}
+td code{font-size:12px}
+tbody tr:hover{background:var(--raised)}
+
+/* lab */
+.lab{border:1px dashed var(--line-strong);border-radius:var(--radius);padding:4px 22px 18px;background:var(--raised)}
+.lab .tagrow{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 4px}
+.lab .tagrow span{font-family:var(--mono);font-size:11px;background:var(--amber-soft);color:var(--amber);padding:2px 8px;border-radius:5px}
+.ascii{font-family:var(--mono);font-size:12.5px;white-space:pre;background:var(--code-bg);color:var(--code-ink);padding:16px;border-radius:var(--radius-sm);overflow-x:auto;line-height:1.55}
+ol,ul{font-size:15px}
+ol li,ul li{margin:6px 0}
+
+/* mcq */
+.mcq{border:1px solid var(--line);border-radius:var(--radius-sm);margin:10px 0;background:var(--raised);overflow:hidden}
+.mcq summary{cursor:pointer;padding:14px 18px;font-size:15px;list-style:none;display:flex;gap:12px;align-items:flex-start}
+.mcq summary::-webkit-details-marker{display:none}
+.mcq summary .qn{font-family:var(--mono);font-size:12px;color:var(--be);flex:none;margin-top:2px}
+.mcq summary:hover{color:var(--fe)}
+.mcq[open] summary{border-bottom:1px solid var(--line);background:var(--paper)}
+.mcq .ans{padding:14px 18px 16px 42px;font-size:14.5px;color:var(--ink-soft)}
+.mcq .ans b{color:var(--fe)}
+.opts{padding:0 18px 8px 42px;font-family:var(--mono);font-size:13px;color:var(--ink-soft)}
+.opts span{display:block;margin:3px 0}
+
+/* recap */
+.recap{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:8px}
+.rc{border:1px solid var(--line);border-left:3px solid var(--be);border-radius:0 var(--radius-sm) var(--radius-sm) 0;padding:14px 16px;background:var(--raised)}
+.rc .n{font-family:var(--mono);font-size:12px;color:var(--be);margin:0 0 5px}
+.rc p{font-size:14px;margin:0}
+
+/* pager */
+.pager{display:flex;justify-content:space-between;gap:12px;margin:44px 0 60px;padding-top:24px;border-top:1px solid var(--line)}
+.pager a{flex:1;text-decoration:none;border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;transition:border-color .15s}
+.pager a:hover{border-color:var(--fe)}
+.pager .dir{font-family:var(--mono);font-size:11px;color:var(--ink-faint)}
+.pager .ti{font-family:var(--display);font-size:16px;font-weight:500;margin-top:3px}
+.pager .next{text-align:right}
+
+@media(max-width:740px){
+  .kg,.recap{grid-template-columns:1fr}
+  .flow{grid-template-columns:1fr}
+  .fstep{border-radius:0!important;border-bottom:none}
+  .fstep:first-child{border-radius:var(--radius) var(--radius) 0 0!important}
+  .fstep:last-child{border-radius:0 0 var(--radius) var(--radius)!important;border-bottom:1px solid var(--line)}
+  .fstep:not(:last-child):after{content:"↓";right:auto;left:50%;top:auto;bottom:-9px;transform:translateX(-50%)}
+  .cls{grid-template-columns:repeat(2,1fr)}
+  .q{grid-template-columns:1fr;gap:6px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="pagebar">
+  <div class="wrap">
+    <div class="row">
+      <a class="mark" href="index.html"><span class="dot"></span><span><b>DESYNC</b> // MANUAL</span></a>
+      <span class="crumb">Part 00 / Foundations</span>
+      <div class="navmini">
+        <a href="index.html">Home</a>
+        <a class="dis">Prev</a>
+        <a href="part-1.html">Next →</a>
+      </div>
+    </div>
+    <div class="rail">
+      <a href="#kg">01 · graph</a>
+      <a href="#model">02 · model</a>
+      <a href="#flow">03 · flow</a>
+      <a href="#mech">04 · mechanism</a>
+      <a href="#pattern">05 · pattern</a>
+      <a href="#tree">06 · decision</a>
+      <a href="#matrix">07 · surface</a>
+      <a href="#lab">08 · lab</a>
+      <a href="#case">09 · case study</a>
+      <a href="#mcq">10 · questions</a>
+      <a href="#recap">11 · recap</a>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <header class="phead">
+    <p class="pt">Part 00 · Foundations</p>
+    <h1>What desync really is — and what's worth hunting in 2026</h1>
+    <p class="lede">Before any payload: the one idea that generates every smuggling variant, the mindset shift from "spray payloads" to "hunt parser discrepancies," and an honest map of what still pays after <em>HTTP/1.1 Must Die</em>.</p>
+  </header>
+
+  <!-- 01 KNOWLEDGE GRAPH -->
+  <section class="block" id="kg">
+    <p class="lbl"><b>block 01</b> · knowledge graph</p>
+    <h2>The whole field on one page</h2>
+    <p>Everything in this manual hangs off a single root idea. Keep this tree in your head — each later page is just a zoom into one leaf.</p>
+    <div class="kg-root">root: parsers disagree on request boundaries</div>
+    <div class="kg">
+      <div class="branch"><h4>HTTP/1.1 desync · Part 01</h4><div class="leaves"><span class="leaf">CL.TE</span><span class="leaf">TE.CL</span><span class="leaf">TE.TE</span><span class="leaf">CL.0</span><span class="leaf">0.CL</span><span class="leaf">Expect</span></div></div>
+      <div class="branch"><h4>HTTP/2 &amp; translation · Part 02</h4><div class="leaves"><span class="leaf">H2.CL</span><span class="leaf">H2.TE</span><span class="leaf">downgrade</span><span class="leaf">tunnelling</span></div></div>
+      <div class="branch"><h4>Client-side · Part 03</h4><div class="leaves"><span class="leaf">CSD</span><span class="leaf">browser-powered</span><span class="leaf">pause-based</span></div></div>
+      <div class="branch w"><h4>Impact chains · Part 04</h4><div class="leaves"><span class="leaf">queue poisoning</span><span class="leaf">cache poisoning</span><span class="leaf">cache deception</span><span class="leaf">cross-user</span></div></div>
+      <div class="branch w"><h4>Infrastructure · Part 05</h4><div class="leaves"><span class="leaf">CDN</span><span class="leaf">reverse proxy</span><span class="leaf">API gateway</span><span class="leaf">service mesh</span></div></div>
+      <div class="branch w"><h4>Methodology &amp; mindset · Parts 06–07</h4><div class="leaves"><span class="leaf">differential probing</span><span class="leaf">fingerprinting</span><span class="leaf">heuristics</span></div></div>
+    </div>
+  </section>
+
+  <!-- 02 MENTAL MODEL -->
+  <section class="block" id="model">
+    <p class="lbl"><b>block 02</b> · mental model</p>
+    <h2>Hold this picture, not a payload list</h2>
+    <div class="model">
+      <p class="one">Two HTTP processors share one connection and disagree about where request A ends — so the leftover bytes prepend to request B.</p>
+      <p>Picture two clerks transcribing one dictated letter down a single phone line. The first clerk decides the letter ended at <em>"Regards,"</em>; the second clerk thinks it ran two lines longer. Those two extra lines don't vanish — the second clerk staples them to the <em>front</em> of the next customer's letter. In HTTP terms, those stapled bytes are an attacker-chosen request prefix, and the "next customer" is often a real victim sharing the keep-alive connection to the back-end.</p>
+      <p class="meta">Every technique in this manual is just a different way to manufacture that disagreement: via headers (CL/TE), via protocol translation (H2→H1), or via the client itself (browser desync). Same root, different lever.</p>
+    </div>
+  </section>
+
+  <!-- 03 VISUAL FLOW -->
+  <section class="block" id="flow">
+    <p class="lbl"><b>block 03</b> · visual flow</p>
+    <h2>One byte stream, two readings</h2>
+    <p>Here is the minimal CL.TE proof from the cover, annotated. The front-end honours <code>Content-Length: 6</code> and forwards all six body bytes as one request; the back-end honours <code>Transfer-Encoding</code>, so the chunked body ends at the <code>0</code> and the trailing <code>G</code> is buffered as the start of the next request.</p>
+    <div class="wire">
+      <div class="wire-head">
+        <span class="k"><span class="sw" style="background:var(--fe)"></span>front-end cut</span>
+        <span class="k"><span class="sw" style="background:var(--be)"></span>back-end cut</span>
+        <span class="k"><span class="sw" style="background:rgba(203,69,27,.5)"></span>smuggled prefix</span>
+      </div>
+<pre>POST / HTTP/1.1
+Host: vulnerable-website.com
+Content-Length: 6
+Transfer-Encoding: chunked
+
+0
+<span class="beCut">— back-end (Transfer-Encoding): chunked body ends at "0" — request complete —</span><span class="smug">G</span><span class="feCut">— front-end (Content-Length: 6): counts all six bytes, so "G" rode inside this request —</span></pre>
+    </div>
+    <div class="flow">
+      <div class="fstep"><p class="num">step 1</p><h4>Craft the disagreement</h4><p>Send one request the front-end reads as whole, with a tail only the back-end will treat as separate.</p></div>
+      <div class="fstep"><p class="num">step 2</p><h4>Leave a prefix buffered</h4><p>The back-end keeps the leftover bytes waiting on the shared upstream connection.</p></div>
+      <div class="fstep"><p class="num">step 3</p><h4>Capture the victim</h4><p>The next request down that connection gets your prefix glued to its front — you now control its opening line.</p></div>
+    </div>
+  </section>
+
+  <!-- 04 MECHANISM -->
+  <section class="block" id="mech">
+    <p class="lbl"><b>block 04</b> · mechanism</p>
+    <h2>Why this is structural, not a bug to be patched once</h2>
+    <p>HTTP/1.1 gives a message body exactly two ways to declare its length:</p>
+    <ul>
+      <li><code>Content-Length</code> — an explicit byte count.</li>
+      <li><code>Transfer-Encoding: chunked</code> — a self-terminating stream ending in <code>0\r\n\r\n</code>.</li>
+    </ul>
+    <p>The spec says if both are present, <code>Transfer-Encoding</code> wins and <code>Content-Length</code> must be ignored. Simple — for <em>one</em> parser. But a modern request crosses several independently-built parsers (CDN edge, WAF, load balancer, app server), and each makes its own call about which header wins, how to treat a malformed chunk size, a duplicated header, leading whitespace, or an obsolete line fold. <strong>Any divergence between two of them is a boundary disagreement, and a boundary disagreement is the whole attack.</strong></p>
+    <p>This is James Kettle's 2025 thesis in <em>HTTP/1.1 Must Die: The Desync Endgame</em>: across chained systems it is effectively impossible to keep every parser in lockstep, so reusing HTTP/1.1 connections upstream is structurally dangerous — not one vendor's mistake. That reframes the hunt. You're not looking for "the smuggling bug"; you're looking for <em>any</em> point where two hops parse one header differently.</p>
+    <h3>The discrepancy lens (the 2025 hunting upgrade)</h3>
+    <p>For each candidate header or mutation, classify how each server reacts. A <em>difference</em> between the two reactions is your primitive:</p>
+    <div class="cls">
+      <div><div class="c">HIDDEN</div><div class="d">Server A processes it, B never sees it</div></div>
+      <div><div class="c">VISIBLE</div><div class="d">Both see it, treat it normally</div></div>
+      <div><div class="c">IGNORED</div><div class="d">Server parses but discards it</div></div>
+      <div><div class="c">BLOCKED</div><div class="d">Server rejects the request outright</div></div>
+      <div class="disc"><div class="c">DISCREPANCY</div><div class="d">A and B disagree → desync primitive</div></div>
+    </div>
+    <p>Stop spraying canned payloads. Probe one mutation at a time and label both ends. When two labels disagree, you've found where to push.</p>
+  </section>
+
+  <!-- 05 PATTERN RECOGNITION -->
+  <section class="block" id="pattern">
+    <p class="lbl"><b>block 05</b> · pattern recognition</p>
+    <h2>What to notice the moment you see a multi-hop stack</h2>
+    <p>Worked example — observation: <em>the target sits behind a CDN and you can infer an HTTP/1.1 connection to the origin.</em></p>
+    <div class="chk">
+      <div class="q"><div class="ask">What should I notice?</div><div class="ans">Two or more independent parsers, plus upstream connection reuse (keep-alive). That's both ingredients for desync in one place.</div></div>
+      <div class="q"><div class="ask">Why does it matter?</div><div class="ans">Disagreement is only exploitable when a connection is shared and reused — otherwise leftover bytes die with the socket.</div></div>
+      <div class="q"><div class="ask">What architectural smell?</div><div class="ans">Protocol translation. A CDN often speaks HTTP/2 to you and HTTP/1.1 to origin — the translation re-introduces ambiguity the CDN itself resolved.</div></div>
+      <div class="q"><div class="ask">What systems are likely involved?</div><div class="ans">Edge CDN (Akamai/Cloudflare/Fastly), maybe a WAF, a load balancer, and an origin server with its own parser quirks.</div></div>
+      <div class="q"><div class="ask">What follow-up tests?</div><div class="ans">Differential probing per the discrepancy lens; confirm with a distinct-response primitive (e.g. a smuggled odd method), never timing alone.</div></div>
+      <div class="q"><div class="ask">What exploitation paths open?</div><div class="ans">Request/response queue poisoning, cache poisoning, credential capture, WAF/auth bypass via tunnelled requests.</div></div>
+    </div>
+  </section>
+
+  <!-- 06 DECISION TREE -->
+  <section class="block" id="tree">
+    <p class="lbl"><b>block 06</b> · decision tree</p>
+    <h2>"I have a target — which family do I test?"</h2>
+    <div class="tree">
+<span class="node">target found</span>
+<span class="br">│</span>
+<span class="br">├─</span> edge speaks HTTP/2? <span class="yes">yes ─►</span> does it downgrade to HTTP/1.1 upstream?
+<span class="br">│      ├─</span> <span class="yes">yes ─►</span> <span class="hit">H2.CL · H2.TE · request tunnelling</span>  → Part 02
+<span class="br">│      └─</span> <span class="yes">no  ─►</span> end-to-end H2: low desync surface; pivot to <span class="hit">client-side</span> → Part 03
+<span class="br">│</span>
+<span class="br">├─</span> upstream is HTTP/1.1 with keep-alive? <span class="yes">yes ─►</span> run the discrepancy lens
+<span class="br">│      ├─</span> TE honoured asymmetrically ─► <span class="hit">CL.TE · TE.CL · TE.TE</span>  → Part 01
+<span class="br">│      ├─</span> no TE, body-count disagreement ─► <span class="hit">CL.0 · 0.CL</span>  → Part 01
+<span class="br">│      └─</span> Expect: 100-continue shifts framing ─► <span class="hit">Expect desync</span>  → Part 01
+<span class="br">│</span>
+<span class="br">└─</span> no server-side primitive found? ─► <span class="hit">browser-powered / pause-based desync</span>  → Part 03
+    </div>
+  </section>
+
+  <!-- 07 ATTACK SURFACE MATRIX -->
+  <section class="block" id="matrix">
+    <p class="lbl"><b>block 07</b> · attack-surface matrix</p>
+    <h2>Read the symptom, reach for the right test</h2>
+    <table>
+      <thead><tr><th>Observed behaviour</th><th>Likely root cause</th><th>Likely infra</th><th>Variant to suspect</th><th>Next test</th></tr></thead>
+      <tbody>
+        <tr><td>Follow-up request hangs / times out</td><td>Back-end waiting on bytes that never arrive</td><td>Chained proxies, keep-alive</td><td><code>CL.TE</code> / <code>TE.CL</code></td><td>Confirm with distinct-response, not timing</td></tr>
+        <tr><td>Second response shows <code>GPOST</code> / unknown method</td><td>Smuggled prefix glued to next request</td><td>Any 2-hop stack</td><td>Whichever header won</td><td>Weaponise → queue poisoning</td></tr>
+        <tr><td>Edge advertises h2, origin headers say HTTP/1.1</td><td>Protocol downgrade point</td><td>CDN → origin</td><td><code>H2.CL</code> / <code>H2.TE</code></td><td>H2 downgrade probes (Part 02)</td></tr>
+        <tr><td><code>Expect: 100-continue</code> changes response framing</td><td>Asymmetric Expect handling</td><td>Edge + origin</td><td><code>Expect</code> desync</td><td>Expect-based primitive (Part 01)</td></tr>
+        <tr><td>Body sent but front-end forwards zero-length</td><td>Front-end ignores body the back-end reads</td><td>Lenient origin</td><td><code>0.CL</code></td><td>0.CL probe with benign prefix</td></tr>
+        <tr><td>Cache serves you another user's content</td><td>Poisoned/keyed-wrong cache entry</td><td>CDN cache layer</td><td>queue → cache poisoning</td><td>Map cache keys (Part 04)</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 08 LAB -->
+  <section class="block" id="lab">
+    <p class="lbl"><b>block 08</b> · hypothetical lab</p>
+    <h2>Lab 00 — Feel a desync in a two-hop sandbox</h2>
+    <div class="lab">
+      <div class="tagrow"><span>local only</span><span>~30 min</span><span>no internet target</span><span>safe</span></div>
+      <h3>Objective</h3>
+      <p>Stand up the smallest possible vulnerable chain and watch a single smuggled byte corrupt a second request — so the rest of the manual is muscle memory, not theory.</p>
+      <h3>Architecture</h3>
+      <div class="ascii">  you ──HTTP/1.1──►  [ nginx front ]  ──keep-alive──►  [ lenient origin ]
+                         honours TE                      honours CL
+                         (chunked-aware)                 (counts bytes)
+                                   └──────── disagreement lives here ────────┘</div>
+      <h3>Setup</h3>
+      <ol>
+        <li>Run a deliberately lenient origin: a tiny HTTP server that always trusts <code>Content-Length</code> even when <code>Transfer-Encoding</code> is present (a few lines of Python sockets, or an old proxy build).</li>
+        <li>Put nginx in front as a reverse proxy to that origin, with upstream keep-alive enabled so the connection is reused.</li>
+        <li>Point Burp at the nginx front. You now have a CL.TE-shaped chain on localhost.</li>
+      </ol>
+      <h3>Expected findings</h3>
+      <ul>
+        <li>A clean request returns normally.</li>
+        <li>The CL.TE probe sent twice makes the <em>second</em> response reflect a corrupted method (<code>GPOST</code> or "unknown method").</li>
+      </ul>
+      <h3>Burp workflow</h3>
+      <ol>
+        <li>Repeater → paste the CL.TE request from block 03.</li>
+        <li>Turn <strong>off</strong> "Update Content-Length" so your deliberate mismatch survives.</li>
+        <li>Group the tab with a second normal request; send down a <em>single connection</em>, in sequence.</li>
+        <li>Read the second response — that's where the smuggle surfaces.</li>
+      </ol>
+      <h3>Troubleshooting</h3>
+      <ul>
+        <li><strong>No effect?</strong> The origin may be too strict — loosen it so it ignores <code>Transfer-Encoding</code>.</li>
+        <li><strong>Connection not reused?</strong> Force <code>Connection: keep-alive</code> and confirm nginx upstream keepalive is on.</li>
+        <li><strong>CL keeps auto-correcting?</strong> Burp's update toggle is still on, or a tool in the path is normalising — strip it.</li>
+        <li><strong>Inconsistent?</strong> Welcome to desync. Use single-connection sequencing, not parallel sends.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 09 CASE STUDY -->
+  <section class="block" id="case">
+    <p class="lbl"><b>block 09</b> · case study</p>
+    <h2>The 2025 landscape — why the internet "broke" again</h2>
+    <p><strong>Architecture.</strong> The recurring shape behind 2025's disclosures is the same: an edge layer (a major CDN) terminating modern protocols from clients, then re-emitting HTTP/1.1 over reused connections to an origin — two independently-engineered parsers in a chain.</p>
+    <p><strong>Vulnerability.</strong> At Black Hat USA and DEF CON 2025, Kettle's <em>HTTP/1.1 Must Die</em> introduced the <code>0.CL</code> family and <code>Expect</code>-based desync, showing the boundary problem was never really fixed — just pushed around. Concrete disclosures included Akamai's edge (<code>CVE-2025-32094</code>: an <code>OPTIONS</code> request with <code>Expect: 100-continue</code> using obsolete line folding produced a two-server boundary disagreement) and a request-smuggling issue resolved in Cloudflare's Pingora proxy.</p>
+    <p><strong>Discovery process.</strong> Not payload spraying — systematic differential probing across permutations (the <code>httpgarden</code>-style approach), classifying each header reaction and chasing every DISCREPANCY. Tooling matured alongside it: HTTP Request Smuggler v3 added parser-discrepancy scanning.</p>
+    <p><strong>Exploitation &amp; impact.</strong> The primitives chained into the usual high-impact outcomes — request hijacking, response queue poisoning, cache poisoning — across tens of millions of sites, earning the collaborating researchers over $200,000 in bounties.</p>
+    <p><strong>Lessons.</strong> (1) "Patched" desync classes resurface because the root cause is architectural, not a single code path. (2) The winning method is differential analysis, not a payload list. (3) Even tier-1 CDNs with years of mitigation were exposed — assume nothing is immune until you've probed it.</p>
+  </section>
+
+  <!-- 10 MCQ -->
+  <section class="block" id="mcq">
+    <p class="lbl"><b>block 10</b> · advanced questions</p>
+    <h2>Ten to pressure-test your model</h2>
+    <p>Answer before you open each one. Explanations matter more than the letter.</p>
+
+    <details class="mcq"><summary><span class="qn">Q1</span><span>The HTTP spec says Transfer-Encoding takes precedence over Content-Length. Why does request smuggling still exist despite this clear rule?</span></summary>
+      <div class="opts"><span>A. The rule is ambiguous in the RFC</span><span>B. A chain has multiple parsers and any one diverging breaks the assumption</span><span>C. Browsers ignore the rule</span><span>D. Content-Length is deprecated</span></div>
+      <div class="ans"><b>B.</b> The precedence rule is unambiguous for a single parser. Desync lives in the <em>gaps between</em> independently-built parsers in a chain — one honouring TE, another quietly preferring CL on a malformed input is all it takes.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q2</span><span>Why is upstream connection reuse (keep-alive) a precondition for most server-side smuggling, not just a performance detail?</span></summary>
+      <div class="opts"><span>A. It speeds up the attack</span><span>B. Without reuse, leftover bytes die with the socket and can't reach a victim</span><span>C. It bypasses TLS</span><span>D. It disables the WAF</span></div>
+      <div class="ans"><b>B.</b> The smuggled prefix only becomes dangerous if it survives to be prepended to <em>another</em> request on the <em>same</em> connection. No reuse → the buffered bytes are discarded when the connection closes.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q3</span><span>A target is HTTP/2 end-to-end with no downgrade. What's the most reasonable next pivot?</span></summary>
+      <div class="opts"><span>A. Give up — HTTP/2 is immune</span><span>B. Force a downgrade with TE obfuscation</span><span>C. Pivot to client-side / browser-powered desync</span><span>D. Switch to SQLi</span></div>
+      <div class="ans"><b>C.</b> True end-to-end HTTP/2 with proper length framing has a small classic-desync surface, but the client-side family (browser-powered, pause-based) doesn't depend on a back-end translation point. The "HTTP/2 is immune" claim only holds when there's no HTTP/1.1 anywhere in the chain.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q4</span><span>In the discrepancy classification, you mutate a header and find Server A returns HIDDEN while Server B returns VISIBLE. What have you found?</span></summary>
+      <div class="opts"><span>A. Nothing useful</span><span>B. A DISCREPANCY — a candidate desync primitive</span><span>C. A cache hit</span><span>D. A false positive by definition</span></div>
+      <div class="ans"><b>B.</b> Different reactions from the two ends to the same mutation <em>is</em> the discrepancy — the exact condition you weaponise. HIDDEN-on-one, VISIBLE-on-the-other means one server acts on something the other never sees.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q5</span><span>Why are pure timing-delay tests considered unreliable for confirming desync in 2026?</span></summary>
+      <div class="opts"><span>A. Servers no longer have latency</span><span>B. Network and app latency create false positives indistinguishable from a real delay</span><span>C. Burp can't measure time</span><span>D. Timing only works on HTTP/2</span></div>
+      <div class="ans"><b>B.</b> A "delay" can come from ordinary congestion, GC pauses, or backend load. Timing is a <em>hint</em> for discovery; confirmation should use a distinct, attacker-controlled response signal (e.g. a smuggled odd method surfacing on the next request).</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q6</span><span>What makes the 0.CL family notable compared to classic CL.TE / TE.CL?</span></summary>
+      <div class="opts"><span>A. It requires HTTP/3</span><span>B. It needs no Transfer-Encoding header at all</span><span>C. It only works on localhost</span><span>D. It was patched in 2019</span></div>
+      <div class="ans"><b>B.</b> CL.0 and 0.CL exploit a disagreement about whether a body exists / how it's counted <em>without</em> relying on Transfer-Encoding tricks — which is exactly why they slipped past mitigations built to scrutinise TE.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q7</span><span>Why does a CDN that itself parses HTTP/2 safely still expose its origin to desync?</span></summary>
+      <div class="opts"><span>A. The CDN forwards raw frames</span><span>B. Translating H2 → H1 re-serialises the request and re-introduces HTTP/1.1's length ambiguity</span><span>C. CDNs disable Content-Length</span><span>D. It doesn't — this never happens</span></div>
+      <div class="ans"><b>B.</b> HTTP/2's binary framing removes the CL/TE ambiguity. The danger is the <em>downgrade</em>: when the edge rebuilds the request as HTTP/1.1 text for the origin, it must re-choose length semantics, and that choice can disagree with the origin's.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q8</span><span>A WAF sits between the CDN and origin. Why is "the WAF will catch the smuggle" a misconception?</span></summary>
+      <div class="opts"><span>A. WAFs are always offline</span><span>B. The smuggled request is tunnelled inside a body the WAF treats as opaque data, so it never inspects it as a request</span><span>C. WAFs only block SQLi</span><span>D. The WAF re-encrypts everything</span></div>
+      <div class="ans"><b>B.</b> Smuggling's whole trick is that the malicious request looks like inert body content to one hop. If the WAF parses the boundary like the front-end, the smuggled request lives in a region it never evaluates as a request — it tunnels straight under inspection.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q9</span><span>Architecturally, why do "patched" smuggling classes keep resurfacing year after year?</span></summary>
+      <div class="opts"><span>A. Vendors are careless</span><span>B. The root cause is HTTP/1.1's inherent boundary ambiguity across chained parsers, not a single code path</span><span>C. Researchers reuse old payloads</span><span>D. Caches expire</span></div>
+      <div class="ans"><b>B.</b> This is the core of the 2025 thesis. As long as HTTP/1.1 is reused upstream across multiple parsers, new permutations will keep producing discrepancies — so fixes are whack-a-mole until the protocol layer changes.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q10</span><span>Two senior testers hit the same target. One sprays a payload wordlist; the other probes one mutation at a time and labels each end's reaction. Why does the second find more?</span></summary>
+      <div class="opts"><span>A. The wordlist is outdated</span><span>B. Differential probing localises exactly where two parsers disagree, turning a search into a measurement</span><span>C. Spraying triggers rate limits</span><span>D. Both find the same amount</span></div>
+      <div class="ans"><b>B.</b> Payload lists test <em>known</em> shapes; differential analysis discovers <em>unknown</em> discrepancies specific to this stack. It converts "guess and check" into systematically reading where the two ends diverge — which is how the novel 2025 vectors were found.</div></details>
+  </section>
+
+  <!-- 11 RECAP -->
+  <section class="block" id="recap">
+    <p class="lbl"><b>block 11</b> · recap</p>
+    <h2>Carry these five into Part 01</h2>
+    <div class="recap">
+      <div class="rc"><p class="n">01</p><p>Desync = two parsers disagreeing on where a request ends. Everything else is a variation on manufacturing that disagreement.</p></div>
+      <div class="rc"><p class="n">02</p><p>You need both ingredients: multiple parsers <em>and</em> a reused connection. No keep-alive upstream, no server-side smuggle.</p></div>
+      <div class="rc"><p class="n">03</p><p>Hunt discrepancies, don't spray payloads. Classify each end: HIDDEN / VISIBLE / IGNORED / BLOCKED / DISCREPANCY.</p></div>
+      <div class="rc"><p class="n">04</p><p>2026 money is in CL.0 / 0.CL, Expect, H2 downgrade, and client-side desync — not naive CL.TE on hardened CDNs.</p></div>
+      <div class="rc"><p class="n">05</p><p>Confirm with a distinct response signal, never timing alone. Timing finds; response-shape proves.</p></div>
+    </div>
+  </section>
+
+  <nav class="pager">
+    <a href="index.html"><div class="dir">← back to</div><div class="ti">Contents</div></a>
+    <a class="next" href="part-1.html"><div class="dir">next →</div><div class="ti">Part 01 · HTTP/1.1 desync</div></a>
+  </nav>
+
+</div>
+</body>
+</html>

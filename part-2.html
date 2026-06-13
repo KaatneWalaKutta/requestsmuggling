@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Part 02 · HTTP/2 &amp; protocol translation — Desync Field Manual</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F4F6F2; --raised:#FFFFFF; --ink:#181B18; --ink-soft:#5C625A; --ink-faint:#8A8F88;
+  --line:#DCE0D8; --line-strong:#C4C9BF;
+  --fe:#0C7A84; --fe-soft:#DEEFEF; --fe-ink:#085059;
+  --be:#CB451B; --be-soft:#FAE6DE; --be-ink:#8A2C10;
+  --amber:#A86A08; --amber-soft:#F6ECD7;
+  --code-bg:#15181B; --code-ink:#E7E9E4; --code-faint:#7E867E;
+  --radius:14px; --radius-sm:9px;
+  --display:'Space Grotesk',ui-sans-serif,system-ui,sans-serif;
+  --body:ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,'SFMono-Regular',Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){
+:root{
+  --paper:#101315; --raised:#181B1E; --ink:#E9EBE6; --ink-soft:#9DA39B; --ink-faint:#6F756E;
+  --line:#262A2C; --line-strong:#343A3C;
+  --fe:#33BDC9; --fe-soft:#0E3331; --fe-ink:#7FE0E7;
+  --be:#FF7A4D; --be-soft:#3A1E13; --be-ink:#FFB494;
+  --amber:#E0A23A; --amber-soft:#322710;
+  --code-bg:#0B0E10; --code-ink:#E7E9E4; --code-faint:#6B736B;
+}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:920px;margin:0 auto;padding:0 24px}
+p{font-size:16px}
+em{font-style:italic}
+code{font-family:var(--mono);font-size:.86em;background:var(--raised);border:1px solid var(--line);padding:1px 5px;border-radius:4px}
+.pagebar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.pagebar .row{display:flex;align-items:center;justify-content:space-between;padding:14px 0}
+.mark{font-family:var(--mono);font-weight:700;font-size:13px;text-decoration:none;display:flex;align-items:center;gap:9px}
+.mark .dot{width:8px;height:8px;border-radius:50%;background:var(--be)}
+.mark b{color:var(--fe)}
+.crumb{font-family:var(--mono);font-size:12px;color:var(--ink-soft)}
+.navmini{display:flex;gap:8px}
+.navmini a{font-family:var(--mono);font-size:12px;text-decoration:none;padding:5px 11px;border:1px solid var(--line-strong);border-radius:7px;color:var(--ink-soft)}
+.navmini a:hover{border-color:var(--fe);color:var(--fe)}
+.rail{display:flex;gap:7px;overflow-x:auto;padding:11px 0;border-bottom:1px solid var(--line);scrollbar-width:thin}
+.rail a{flex:none;font-family:var(--mono);font-size:11px;text-decoration:none;color:var(--ink-soft);background:var(--raised);border:1px solid var(--line);padding:4px 10px;border-radius:999px;white-space:nowrap}
+.rail a:hover{border-color:var(--fe);color:var(--fe)}
+.phead{padding:52px 0 18px}
+.phead .pt{font-family:var(--mono);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--be);margin:0 0 14px}
+.phead h1{font-family:var(--display);font-weight:700;font-size:clamp(32px,5vw,52px);line-height:1.04;letter-spacing:-.02em;margin:0 0 18px}
+.phead .lede{font-size:18px;color:var(--ink-soft);max-width:64ch;margin:0}
+.block{padding:40px 0;border-top:1px solid var(--line)}
+.lbl{font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--ink-faint);margin:0 0 6px}
+.lbl b{color:var(--fe)}
+.block h2{font-family:var(--display);font-weight:500;font-size:25px;letter-spacing:-.01em;margin:0 0 18px}
+.block h3{font-family:var(--display);font-weight:500;font-size:17px;margin:26px 0 8px}
+.wire{margin:14px 0;background:var(--code-bg);border-radius:var(--radius);overflow:hidden;border:1px solid #000}
+.wire-head{display:flex;flex-wrap:wrap;gap:16px;align-items:center;padding:10px 16px;border-bottom:1px solid rgba(255,255,255,.08);font-family:var(--mono);font-size:11px;color:var(--code-faint)}
+.wire-head .k{display:inline-flex;align-items:center;gap:7px}
+.wire-head .sw{width:10px;height:10px;border-radius:2px}
+.wire pre{margin:0;padding:16px;font-family:var(--mono);font-size:12.5px;line-height:1.65;color:var(--code-ink);overflow-x:auto}
+.feCut{display:block;color:var(--code-faint);border-top:1px dashed var(--fe);margin:5px 0;padding-top:3px;font-size:11px}
+.beCut{display:block;color:var(--code-faint);border-top:1px dashed var(--be);margin:5px 0;padding-top:3px;font-size:11px}
+.smug{background:rgba(203,69,27,.24);color:#ffb79b;border-radius:3px;padding:0 2px}
+.lever{background:rgba(168,106,8,.28);color:#f2cf7e;border-radius:3px;padding:0 2px}
+.ph{color:#7fd0d8}
+.kg-root{display:inline-block;font-family:var(--mono);font-size:13px;background:var(--ink);color:var(--paper);padding:8px 14px;border-radius:8px;margin:0 0 16px}
+.kg{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.branch{border:1px solid var(--line);border-radius:var(--radius-sm);padding:14px 16px;background:var(--raised);border-left:3px solid var(--fe)}
+.branch.w{border-left-color:var(--be)}
+.branch h4{font-family:var(--display);font-weight:500;font-size:14px;margin:0 0 4px}
+.branch p{font-size:12.5px;color:var(--ink-soft);margin:0 0 9px}
+.leaves{display:flex;flex-wrap:wrap;gap:6px}
+.leaf{font-family:var(--mono);font-size:11.5px;background:var(--fe-soft);color:var(--fe-ink);padding:2px 8px;border-radius:5px}
+.branch.w .leaf{background:var(--be-soft);color:var(--be-ink)}
+.model{background:var(--fe-soft);border:1px solid var(--fe);border-radius:var(--radius);padding:20px 24px}
+.model .one{font-family:var(--display);font-size:18px;font-weight:500;color:var(--fe-ink);margin:0 0 12px}
+.model p{color:var(--ink);margin:0}
+.model .meta{font-size:14.5px;color:var(--ink-soft);margin-top:12px}
+.tech{border:1px solid var(--line);border-radius:var(--radius);padding:4px 22px 20px;margin:18px 0;background:var(--raised)}
+.tech-h{display:flex;align-items:center;gap:12px;margin:18px 0 2px;flex-wrap:wrap}
+.badge{font-family:var(--mono);font-weight:700;font-size:13px;padding:4px 10px;border-radius:7px;background:var(--ink);color:var(--paper)}
+.tech-h h3{margin:0;font-size:16px}
+.reads{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 4px}
+.read{border-radius:var(--radius-sm);padding:11px 14px;font-size:13.5px}
+.read.fe{background:var(--fe-soft);color:var(--fe-ink)}
+.read.be{background:var(--be-soft);color:var(--be-ink)}
+.read b{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.04em;margin-bottom:3px;opacity:.85}
+.when{font-size:14px;color:var(--ink-soft);margin:10px 0 0;padding-left:14px;border-left:2px solid var(--line-strong)}
+.when b{color:var(--ink)}
+.chk{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.q{display:grid;grid-template-columns:210px 1fr;gap:16px;border:1px solid var(--line);border-radius:var(--radius-sm);padding:13px 16px;background:var(--raised)}
+.q .ask{font-family:var(--mono);font-size:12.5px;color:var(--be-ink)}
+.q .ans{font-size:14.5px;color:var(--ink)}
+.tree{font-family:var(--mono);font-size:13px;background:var(--raised);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;line-height:1.9;overflow-x:auto}
+.tree .yes{color:var(--be-ink)}
+.tree .br{color:var(--ink-faint)}
+.tree .hit{background:var(--fe-soft);color:var(--fe-ink);padding:1px 6px;border-radius:4px}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13.5px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--mono);font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-faint);font-weight:500}
+td code{font-size:12px}
+tbody tr:hover{background:var(--raised)}
+.lab{border:1px dashed var(--line-strong);border-radius:var(--radius);padding:4px 22px 18px;background:var(--raised);margin:16px 0}
+.lab .tagrow{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 4px}
+.lab .tagrow span{font-family:var(--mono);font-size:11px;background:var(--amber-soft);color:var(--amber);padding:2px 8px;border-radius:5px}
+.ascii{font-family:var(--mono);font-size:12.5px;white-space:pre;background:var(--code-bg);color:var(--code-ink);padding:16px;border-radius:var(--radius-sm);overflow-x:auto;line-height:1.55}
+ol,ul{font-size:15px}
+ol li,ul li{margin:6px 0}
+.mcq{border:1px solid var(--line);border-radius:var(--radius-sm);margin:10px 0;background:var(--raised);overflow:hidden}
+.mcq summary{cursor:pointer;padding:14px 18px;font-size:15px;list-style:none;display:flex;gap:12px;align-items:flex-start}
+.mcq summary::-webkit-details-marker{display:none}
+.mcq summary .qn{font-family:var(--mono);font-size:12px;color:var(--be);flex:none;margin-top:2px}
+.mcq summary:hover{color:var(--fe)}
+.mcq[open] summary{border-bottom:1px solid var(--line);background:var(--paper)}
+.mcq .ans{padding:14px 18px 16px 42px;font-size:14.5px;color:var(--ink-soft)}
+.mcq .ans b{color:var(--fe)}
+.opts{padding:0 18px 8px 42px;font-family:var(--mono);font-size:13px;color:var(--ink-soft)}
+.opts span{display:block;margin:3px 0}
+.recap{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:8px}
+.rc{border:1px solid var(--line);border-left:3px solid var(--be);border-radius:0 var(--radius-sm) var(--radius-sm) 0;padding:14px 16px;background:var(--raised)}
+.rc .n{font-family:var(--mono);font-size:12px;color:var(--be);margin:0 0 5px}
+.rc p{font-size:14px;margin:0}
+.pager{display:flex;justify-content:space-between;gap:12px;margin:44px 0 60px;padding-top:24px;border-top:1px solid var(--line)}
+.pager a{flex:1;text-decoration:none;border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;transition:border-color .15s}
+.pager a:hover{border-color:var(--fe)}
+.pager .dir{font-family:var(--mono);font-size:11px;color:var(--ink-faint)}
+.pager .ti{font-family:var(--display);font-size:16px;font-weight:500;margin-top:3px}
+.pager .next{text-align:right}
+@media(max-width:740px){.kg,.recap,.reads{grid-template-columns:1fr}.q{grid-template-columns:1fr;gap:6px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="pagebar">
+  <div class="wrap">
+    <div class="row">
+      <a class="mark" href="index.html"><span class="dot"></span><span><b>DESYNC</b> // MANUAL</span></a>
+      <span class="crumb">Part 02 / HTTP/2 &amp; translation</span>
+      <div class="navmini"><a href="index.html">Home</a><a href="part-1.html">← Prev</a><a href="part-3.html">Next →</a></div>
+    </div>
+    <div class="rail">
+      <a href="#kg">01 · graph</a><a href="#model">02 · model</a><a href="#flow">03 · the variants</a><a href="#mech">04 · mechanism</a><a href="#pattern">05 · pattern</a><a href="#tree">06 · decision</a><a href="#matrix">07 · surface</a><a href="#lab">08 · labs</a><a href="#case">09 · case study</a><a href="#mcq">10 · questions</a><a href="#recap">11 · recap</a>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <header class="phead">
+    <p class="pt">Part 02 · HTTP/2 &amp; protocol translation</p>
+    <h1>The translator is the vulnerability</h1>
+    <p class="lede">HTTP/2's binary framing is unambiguous — so the desync isn't <em>in</em> HTTP/2. It's in the moment an edge speaks HTTP/2 to you and re-serialises your request as HTTP/1.1 for the origin. That downgrade re-opens every door from Part 01, and adds new ones.</p>
+  </header>
+
+  <!-- 01 KG -->
+  <section class="block" id="kg">
+    <p class="lbl"><b>block 01</b> · knowledge graph</p>
+    <h2>What the downgrade unlocks</h2>
+    <div class="kg-root">root: edge speaks H2 to client, H1 to origin → re-introduced ambiguity</div>
+    <div class="kg">
+      <div class="branch"><h4>Length desync</h4><p>Origin trusts an attacker-supplied length the H2 edge ignored.</p><div class="leaves"><span class="leaf">H2.CL</span><span class="leaf">H2.TE</span><span class="leaf">H2.0</span></div></div>
+      <div class="branch w"><h4>Injection on downgrade</h4><p>Illegal bytes in H2 fields become CRLF in H1, splitting the request.</p><div class="leaves"><span class="leaf">request splitting</span><span class="leaf">header-name injection</span><span class="leaf">request-line injection</span></div></div>
+      <div class="branch w"><h4>When you can't poison others</h4><p>1:1 connections block cross-user desync — but not this.</p><div class="leaves"><span class="leaf">request tunnelling</span><span class="leaf">HEAD + cache</span><span class="leaf">h2c smuggling</span></div></div>
+    </div>
+    <p style="margin-top:14px">Kettle's 2025 framing: a downgrade is <em>more</em> dangerous than end-to-end HTTP/1.1, because it adds a <strong>fourth</strong> way to interpret message length on top of CL, TE, and "no body."</p>
+  </section>
+
+  <!-- 02 MODEL -->
+  <section class="block" id="model">
+    <p class="lbl"><b>block 02</b> · mental model</p>
+    <h2>Authoritative length, thrown away</h2>
+    <div class="model">
+      <p class="one">HTTP/2 knows exactly how long your request is. The downgrade forgets — and asks the attacker's headers instead.</p>
+      <p>In HTTP/2, body length is a property of the binary frames; <code>Content-Length</code> and <code>Transfer-Encoding</code> are advisory at best. The front-end uses the real frame length and is never confused. But when it rebuilds your request as HTTP/1.1 text for the origin, that authoritative length is gone — the origin has only the CL or TE headers carried <em>inside</em> your request to go on. If the edge forwarded an attacker-chosen <code>content-length</code> or <code>transfer-encoding</code> that disagrees with the real frame length, the origin desyncs.</p>
+      <p class="meta">So the naming flips: <code>H2.CL</code> = front-end uses the H2 frame length, back-end uses Content-Length from the downgraded request. <code>H2.TE</code> = back-end honours a Transfer-Encoding it should never have received. <code>H2.0</code> = back-end ignores the length entirely (the CL.0 of Part 01, reached through a downgrade).</p>
+    </div>
+  </section>
+
+  <!-- 03 VARIANTS -->
+  <section class="block" id="flow">
+    <p class="lbl"><b>block 03</b> · the variants, visualised</p>
+    <h2>Four shapes to recognise</h2>
+    <p>HTTP/2 requests are shown with pseudo-headers (<span class="ph">:method</span>, <span class="ph">:path</span>, <span class="ph">:authority</span>). The lever each time is a length field the H2 edge ignores but the H1 origin trusts.</p>
+
+    <div class="tech" id="h2cl">
+      <div class="tech-h"><span class="badge">H2.CL</span><h3>Front-end uses frame length, back-end trusts Content-Length</h3></div>
+      <div class="wire"><div class="wire-head"><span class="k"><span class="sw" style="background:var(--fe)"></span>FE cut (frame length)</span><span class="k"><span class="sw" style="background:var(--be)"></span>BE cut (CL)</span></div>
+<pre><span class="ph">:method</span> POST
+<span class="ph">:path</span> /
+<span class="ph">:authority</span> vulnerable-website.com
+<span class="lever">content-length: 0</span>
+<span class="beCut">— back-end (after downgrade): CL says 0, so body is empty —</span>
+<span class="smug">GET /admin HTTP/1.1
+Host: vulnerable-website.com
+Content-Length: 10
+
+x=1</span>
+<span class="feCut">— front-end (H2 frame length): the whole thing is one body —</span></pre></div>
+      <div class="reads">
+        <div class="read fe"><b>front-end sees</b>A POST whose body is everything after the headers (real frame length).</div>
+        <div class="read be"><b>back-end sees</b>A bodyless POST (<code>content-length: 0</code>), then <code>GET /admin</code> as a new request.</div>
+      </div>
+      <p class="when"><b>Works when</b> the edge forwards a falsified <code>content-length</code> without reconciling it to the frame length. The original Netflix-class bug.</p>
+    </div>
+
+    <div class="tech" id="h2te">
+      <div class="tech-h"><span class="badge">H2.TE</span><h3>Back-end honours a Transfer-Encoding it should never have seen</h3></div>
+      <div class="wire"><div class="wire-head"><span class="k"><span class="sw" style="background:var(--fe)"></span>FE cut</span><span class="k"><span class="sw" style="background:var(--be)"></span>BE cut</span></div>
+<pre><span class="ph">:method</span> POST
+<span class="ph">:path</span> /
+<span class="ph">:authority</span> vulnerable-website.com
+<span class="lever">transfer-encoding: chunked</span>
+
+0
+<span class="beCut">— back-end: chunked body ends at 0-chunk —</span><span class="smug">GET /admin HTTP/1.1
+Host: vulnerable-website.com
+Foo: x</span>
+<span class="feCut">— front-end (H2): ignores TE, uses frame length, forwards all —</span></pre></div>
+      <div class="reads">
+        <div class="read fe"><b>front-end sees</b>TE is meaningless in H2; uses frame length and forwards everything.</div>
+        <div class="read be"><b>back-end sees</b>A chunked H1 request ending at <code>0</code>; the rest is smuggled.</div>
+      </div>
+      <p class="when"><b>Works when</b> the edge passes a <code>transfer-encoding</code> header through the downgrade. AWS Application Load Balancer was the canonical case — and AWS reportedly chose not to fully patch a related issue.</p>
+    </div>
+
+    <div class="tech" id="h20">
+      <div class="tech-h"><span class="badge">H2.0</span><h3>Back-end ignores the length entirely — CL.0 through a downgrade</h3></div>
+      <div class="wire"><div class="wire-head"><span class="k"><span class="sw" style="background:var(--be)"></span>BE cut (ignores body)</span></div>
+<pre><span class="ph">:method</span> POST
+<span class="ph">:path</span> /b/
+<span class="ph">:authority</span> www.amazon.com
+content-length: 23
+<span class="beCut">— back-end: not expecting a body on /b/ → ignores it → request ends here —</span>
+<span class="smug">GET /404 HTTP/1.1
+X: X</span></pre></div>
+      <div class="reads">
+        <div class="read fe"><b>front-end sees</b>A normal POST, body forwarded.</div>
+        <div class="read be"><b>back-end sees</b>An endpoint that ignores bodies → the smuggled <code>GET /404</code> lands on the next request. Famously found on <code>amazon.com</code>'s <code>/b/</code>.</div>
+      </div>
+      <p class="when"><b>Works when</b> the downgraded origin doesn't expect a body on some path. It's CL.0, but triggerable by a fully spec-compliant request — even from a browser. That's the bridge to Part 03.</p>
+    </div>
+
+    <div class="tech" id="tunnel">
+      <div class="tech-h"><span class="badge">Tunnelling</span><h3>When the edge never reuses origin connections</h3></div>
+      <div class="wire"><div class="wire-head"><span class="k"><span class="sw" style="background:var(--amber)"></span>response returns to YOU, not a victim</span></div>
+<pre><span class="ph">:method</span> POST
+<span class="ph">:path</span> /
+<span class="ph">:authority</span> vulnerable-website.com
+content-length: 0
+
+<span class="smug">GET /admin HTTP/1.1
+Host: vulnerable-website.com
+</span>
+  back-end answers BOTH on your own 1:1 connection ─►
+  you read the smuggled response yourself
+  (HEAD + a cache turns this into cache poisoning)</pre></div>
+      <div class="reads">
+        <div class="read fe"><b>constraint</b>1:1 connection mapping — you can't poison a <em>subsequent</em> user's request.</div>
+        <div class="read be"><b>still exploitable</b>Tunnel a second request; its response comes back to you → leak/guess internal headers, or poison a cache via HEAD.</div>
+      </div>
+      <p class="when"><b>Works when</b> cross-user desync is blocked but you can still smuggle a request whose response you receive. Detection is the same old timeout technique. Also reachable via <code>h2c</code> (HTTP/2 cleartext) upgrade smuggling.</p>
+    </div>
+
+    <h3>The injection cousins</h3>
+    <p>Because HTTP/2 carries header names and values as binary data, an edge that naively serialises them to HTTP/1.1 text can let you smuggle a literal <code>\r\n</code> inside a value — splitting one request into two on the origin. This is <code>H2.X via request splitting / header-name / request-line injection</code>. It needs no CL/TE trick at all: the downgrade itself is the injection point.</p>
+  </section>
+
+  <!-- 04 MECHANISM -->
+  <section class="block" id="mech">
+    <p class="lbl"><b>block 04</b> · mechanism</p>
+    <h2>Four length interpretations, one chain</h2>
+    <p>End-to-end HTTP/1.1 has three ways to read length (CL, TE, "no body"). A downgrade adds a fourth — the H2 frame length — and the front-end and back-end now read from <em>different</em> sources by design. That's why Kettle calls downgrading more dangerous than plain HTTP/1.1: you've guaranteed a length-source mismatch and just have to make it disagree.</p>
+    <table>
+      <thead><tr><th>Variant</th><th>Front-end length</th><th>Back-end length</th><th>Real-world anchor</th></tr></thead>
+      <tbody>
+        <tr><td><code>H2.CL</code></td><td>H2 frame length</td><td>Content-Length</td><td>Netflix</td></tr>
+        <tr><td><code>H2.TE</code></td><td>H2 frame length</td><td>Transfer-Encoding</td><td>AWS ALB</td></tr>
+        <tr><td><code>H2.0</code></td><td>H2 frame length</td><td>ignores body (=0)</td><td>amazon.com <code>/b/</code></td></tr>
+        <tr><td>Injection</td><td>H2 frame length</td><td>parses injected CRLF</td><td>ALB header injection</td></tr>
+      </tbody>
+    </table>
+    <h3>Connection reuse decides your impact, not your bug</h3>
+    <p>Whether a desync poisons other users or only yourself comes down to the edge's connection policy. Pooled origin connections → cross-user request hijacking, response queue poisoning, cache poisoning. Strict 1:1 mapping → you're limited to <strong>request tunnelling</strong>: you still smuggle, but the smuggled response returns on your own socket. Pair tunnelling with a <code>HEAD</code> request and a cache and you can still poison entries seen by everyone.</p>
+    <h3>"Hidden" HTTP/2</h3>
+    <p>Some servers speak HTTP/2 even when they don't advertise it (no ALPN, no <code>h2</code> in the handshake you expected). Probe for it directly — a target you assumed was H1-only may quietly accept H2, opening this whole chapter.</p>
+  </section>
+
+  <!-- 05 PATTERN -->
+  <section class="block" id="pattern">
+    <p class="lbl"><b>block 05</b> · pattern recognition</p>
+    <h2>Reading an HTTP/2 stack</h2>
+    <div class="chk">
+      <div class="q"><div class="ask">Edge advertises h2, origin headers leak HTTP/1.1</div><div class="ans">A downgrade point. The single most reliable precursor to H2.CL / H2.TE / H2.0. Confirm the origin is H1.</div></div>
+      <div class="q"><div class="ask">A falsified content-length seems to "stick"</div><div class="ans">The edge isn't reconciling CL to frame length → H2.CL candidate. Try <code>content-length: 0</code> with a body.</div></div>
+      <div class="q"><div class="ask">transfer-encoding survives the downgrade</div><div class="ans">The edge should strip it; it didn't → H2.TE. Classic on load balancers.</div></div>
+      <div class="q"><div class="ask">CRLF or odd bytes accepted in a header value</div><div class="ans">Request-splitting on downgrade. No CL/TE needed — the serialisation itself injects.</div></div>
+      <div class="q"><div class="ask">Smuggle works, but never affects other users</div><div class="ans">1:1 connections. Pivot to tunnelling + HEAD + cache instead of cross-user.</div></div>
+      <div class="q"><div class="ask">Target "doesn't support" HTTP/2</div><div class="ans">Probe anyway — hidden H2 is common. Don't take the advertised protocol at face value.</div></div>
+    </div>
+  </section>
+
+  <!-- 06 TREE -->
+  <section class="block" id="tree">
+    <p class="lbl"><b>block 06</b> · decision tree</p>
+    <h2>The HTTP/2 branch</h2>
+    <div class="tree">
+<span class="br">│</span> edge speaks HTTP/2 (advertised or hidden)?
+<span class="br">├─</span> downgrades to HTTP/1.1 origin? <span class="yes">yes ─►</span> which length does the origin trust?
+<span class="br">│      ├─</span> Content-Length ─► <span class="hit">H2.CL</span>
+<span class="br">│      ├─</span> Transfer-Encoding ─► <span class="hit">H2.TE</span>
+<span class="br">│      └─</span> ignores body ─► <span class="hit">H2.0</span>
+<span class="br">│</span>
+<span class="br">├─</span> H2 fields accept illegal bytes (CRLF)? <span class="yes">yes ─►</span> <span class="hit">request splitting / header injection</span>
+<span class="br">│</span>
+<span class="br">└─</span> desync confirmed but connections are 1:1?
+<span class="br">       ├─</span> <span class="hit">request tunnelling</span> (read your own smuggled response)
+<span class="br">       └─</span> cache present + HEAD works ─► <span class="hit">tunnelling → cache poisoning</span>
+    </div>
+  </section>
+
+  <!-- 07 MATRIX -->
+  <section class="block" id="matrix">
+    <p class="lbl"><b>block 07</b> · attack-surface matrix</p>
+    <h2>Symptom → suspect → next move</h2>
+    <table>
+      <thead><tr><th>Observed</th><th>Likely cause</th><th>Suspect</th><th>Next test</th></tr></thead>
+      <tbody>
+        <tr><td>Falsified <code>content-length</code> changes routing</td><td>Origin trusts CL post-downgrade</td><td><code>H2.CL</code></td><td><code>content-length: 0</code> + smuggled GET</td></tr>
+        <tr><td><code>transfer-encoding</code> reaches origin</td><td>Edge didn't strip TE</td><td><code>H2.TE</code></td><td>Chunked <code>0</code>-terminator + prefix</td></tr>
+        <tr><td>Follow-up returns smuggled path's response</td><td>Body ignored on a route</td><td><code>H2.0</code></td><td>Map body-ignoring paths (e.g. <code>/b/</code>)</td></tr>
+        <tr><td>Header value with <code>\r\n</code> accepted</td><td>Naive H2→H1 serialisation</td><td>Injection / splitting</td><td>Inject a full second request line</td></tr>
+        <tr><td>Smuggle never affects others</td><td>1:1 connection policy</td><td>Tunnelling</td><td>Read your own response; try HEAD + cache</td></tr>
+        <tr><td>Assumed H1-only target</td><td>Hidden HTTP/2</td><td>any H2.X</td><td>Force an H2 handshake and re-test</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 08 LABS -->
+  <section class="block" id="lab">
+    <p class="lbl"><b>block 08</b> · hypothetical labs</p>
+    <h2>Two builds for the downgrade</h2>
+    <div class="lab">
+      <div class="tagrow"><span>lab 2A</span><span>H2.CL / H2.TE</span><span>~40 min</span></div>
+      <h3>Objective</h3>
+      <p>Stand up an H2-terminating edge that downgrades to an H1 origin, then prove H2.CL and H2.TE against the same origin.</p>
+      <div class="ascii">  you ──HTTP/2──►  [ edge / proxy ]  ──HTTP/1.1, keep-alive──►  [ origin ]
+                       uses frame length            uses CL (H2.CL) or TE (H2.TE)</div>
+      <h3>Expected findings</h3>
+      <ul><li>H2.CL: <code>content-length: 0</code> + a body containing <code>GET /admin…</code> → the admin path executes as a second request.</li><li>H2.TE: a <code>transfer-encoding: chunked</code> request with a <code>0</code> terminator + prefix → prefix smuggled.</li></ul>
+      <h3>Burp workflow</h3>
+      <ol><li>Send over HTTP/2 (Repeater → HTTP/2 tab). Use the "Inspector" to set pseudo-headers and raw header values.</li><li>Disable any header normalisation Burp offers for H2.</li><li>Group with a follow-up; observe the smuggled response.</li></ol>
+      <h3>Troubleshooting</h3>
+      <ul><li>No desync → the edge is reconciling CL to frame length; try TE or H2.0 instead.</li><li>Edge rejects the request → it's stripping the offending header correctly; pivot to injection or a different edge build.</li></ul>
+    </div>
+
+    <div class="lab">
+      <div class="tagrow"><span>lab 2B</span><span>request tunnelling</span><span>~30 min</span></div>
+      <h3>Objective</h3>
+      <p>Configure the edge for strict 1:1 connections, then use tunnelling to read a smuggled response yourself and (optionally) poison a cache via HEAD.</p>
+      <div class="ascii">  1:1 mapping  ─►  cross-user desync blocked
+  tunnelling   ─►  smuggle GET /internal ; its response returns on YOUR socket
+  HEAD + cache ─►  poison a cache entry everyone sees</div>
+      <h3>Expected findings</h3>
+      <ul><li>You receive two responses on one connection — the second is your smuggled request's.</li><li>With a cache in front, a smuggled <code>HEAD</code> lets you store a mismatched body against a victim URL.</li></ul>
+      <h3>Troubleshooting</h3>
+      <ul><li>Only one response → the tunnel didn't form; recheck the length lever and that the origin keeps the socket open.</li><li>Cache won't store → add a cache-buster while testing, then target the real key.</li></ul>
+    </div>
+  </section>
+
+  <!-- 09 CASE STUDY -->
+  <section class="block" id="case">
+    <p class="lbl"><b>block 09</b> · case study</p>
+    <h2>Netflix, ALB, Amazon, and a Cloudflare-fronted Heroku</h2>
+    <p><strong>Architecture.</strong> The same shape across all of them: an HTTP/2 front-end (CDN or load balancer) terminating the client connection and re-emitting HTTP/1.1 to an origin that has no access to the authoritative frame length.</p>
+    <p><strong>Vulnerability.</strong> In <em>HTTP/2: The Sequel is Always Worse</em>, Kettle demonstrated H2.CL on Netflix, H2.TE on Amazon's Application Load Balancer (whose H2→H1 translation can't be disabled), and request-header injection on the same ALB via illegal bytes surviving the downgrade. The <em>Browser-Powered</em> follow-up added H2.0, found on <code>amazon.com</code>'s <code>/b/</code> path, which simply wasn't expecting a body.</p>
+    <p><strong>Discovery.</strong> Automated timeout-based detection adapted from the H1 strategy, run across a pipeline of bug-bounty targets — turning a manual hunt into a scan. The 2025 endgame paper revisits this: an H2.0 desync on a Heroku app behind Cloudflare let an attacker take persistent control by poisoning a JavaScript file — and, startlingly, the hijacked users weren't even visiting the target; the shared front-end was compromising <em>third-party</em> sites, including banks. A Cloudflare front-end cache initially masked the attack until a cache-buster revealed it.</p>
+    <p><strong>Impact.</strong> Request redirection to attacker servers, internal-header leaking, IP spoofing, authentication bypass, and cache poisoning that crossed site boundaries. The ALB issue persisted because AWS was aware and chose not to fully patch a related header-smuggling vector.</p>
+    <p><strong>Lessons.</strong> (1) "Supports HTTP/2" tells you nothing about the origin — the downgrade is where you look. (2) Connection policy decides blast radius: pooled = cross-user, 1:1 = tunnelling. (3) Front-end caches can hide a working desync; always cache-bust while testing.</p>
+  </section>
+
+  <!-- 10 MCQ -->
+  <section class="block" id="mcq">
+    <p class="lbl"><b>block 10</b> · advanced questions</p>
+    <h2>Ten on HTTP/2 desync</h2>
+
+    <details class="mcq"><summary><span class="qn">Q1</span><span>Why is HTTP/2 itself (end-to-end) largely resistant to classic CL/TE smuggling?</span></summary>
+      <div class="opts"><span>A. It encrypts headers</span><span>B. Message length is a property of binary frames, not ambiguous text headers</span><span>C. It forbids POST</span><span>D. It has no headers</span></div>
+      <div class="ans"><b>B.</b> H2's framing makes length explicit and unambiguous. CL/TE become advisory, so two H2 parsers don't disagree about boundaries the way two H1 parsers do.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q2</span><span>Where does the H2 desync actually live?</span></summary>
+      <div class="opts"><span>A. In the client</span><span>B. In the H2→H1 downgrade, where authoritative frame length is discarded and the origin must trust CL/TE</span><span>C. In TLS</span><span>D. In DNS</span></div>
+      <div class="ans"><b>B.</b> The translation re-serialises the request to HTTP/1.1 text; the origin loses the frame length and falls back to the attacker-influenced CL or TE.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q3</span><span>In H2.CL, what does <code>content-length: 0</code> plus a real body achieve?</span></summary>
+      <div class="opts"><span>A. Nothing</span><span>B. FE forwards the body (frame length); BE thinks the body is empty, so the body becomes a new request</span><span>C. It crashes the server</span><span>D. It disables chunking</span></div>
+      <div class="ans"><b>B.</b> The mismatch between the real frame length (used by the FE) and the falsified CL (trusted by the BE) turns the body into a smuggled request.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q4</span><span>Why was AWS Application Load Balancer a recurring H2.TE example?</span></summary>
+      <div class="opts"><span>A. It blocks HTTP/2</span><span>B. Its H2→H1 translation (which can't be disabled) passed a transfer-encoding through to the origin</span><span>C. It uses HTTP/3</span><span>D. It has no load balancing</span></div>
+      <div class="ans"><b>B.</b> The forced downgrade plus a TE header that should have been stripped let the origin honour chunked encoding the edge ignored.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q5</span><span>H2.0 is essentially which Part 01 technique, reached differently?</span></summary>
+      <div class="opts"><span>A. TE.TE</span><span>B. CL.0 — the back-end ignores the body, but here via a downgrade and a spec-compliant request</span><span>C. Expect desync</span><span>D. TE.CL</span></div>
+      <div class="ans"><b>B.</b> H2.0 is CL.0 over a downgrade. Because the triggering request is fully valid, even a browser can send it — which is exactly why it bridges into browser-powered desync.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q6</span><span>You confirm a desync but it never affects other users. What's the constraint and the pivot?</span></summary>
+      <div class="opts"><span>A. Rate limiting; slow down</span><span>B. Strict 1:1 connection mapping; pivot to request tunnelling</span><span>C. TLS pinning; switch ports</span><span>D. It's a false positive</span></div>
+      <div class="ans"><b>B.</b> With no shared origin connection you can't poison a subsequent victim — but you can tunnel a request whose response returns to you, and combine HEAD + a cache to still reach other users.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q7</span><span>How does request splitting on downgrade differ from H2.CL/H2.TE?</span></summary>
+      <div class="opts"><span>A. It needs a bigger body</span><span>B. It needs no CL/TE trick — illegal bytes (CRLF) in an H2 field become a request boundary when serialised to H1</span><span>C. It only works on HTTP/3</span><span>D. It requires a cache</span></div>
+      <div class="ans"><b>B.</b> The injection point is the serialisation itself. A <code>\r\n</code> smuggled into a header value or name splits one request into two at the origin.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q8</span><span>Why does "the target doesn't advertise HTTP/2" not rule out this chapter?</span></summary>
+      <div class="opts"><span>A. HTTP/2 is mandatory</span><span>B. Hidden HTTP/2 — some servers accept H2 without advertising it; you must probe directly</span><span>C. Advertising is always accurate</span><span>D. It does rule it out</span></div>
+      <div class="ans"><b>B.</b> Servers can quietly accept H2. Force the handshake and re-test; an "H1-only" target may expose the entire downgrade surface.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q9</span><span>Why is a downgrade described as adding a "fourth" length interpretation?</span></summary>
+      <div class="opts"><span>A. There are four CDNs</span><span>B. On top of CL, TE, and "no body," the H2 frame length becomes a distinct source the two ends read differently</span><span>C. It uses four TCP connections</span><span>D. It quadruples latency</span></div>
+      <div class="ans"><b>B.</b> The frame length is a separate authority used only by the front-end. By construction the two hops now read length from different places — a mismatch waiting to be triggered.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q10</span><span>In the Heroku-behind-Cloudflare case, why did the attack initially appear not to work?</span></summary>
+      <div class="opts"><span>A. The origin was down</span><span>B. A front-end cache served the request before it reached the back-end; a cache-buster revealed the real behaviour</span><span>C. HTTP/2 was disabled</span><span>D. The payload was malformed</span></div>
+      <div class="ans"><b>B.</b> The edge cache masked the desync. Always cache-bust while testing, or a working vulnerability can look dead — and note the attack hijacked unrelated third-party sites via the shared front-end.</div></details>
+  </section>
+
+  <!-- 11 RECAP -->
+  <section class="block" id="recap">
+    <p class="lbl"><b>block 11</b> · recap</p>
+    <h2>Carry these into Part 03</h2>
+    <div class="recap">
+      <div class="rc"><p class="n">01</p><p>The bug isn't in HTTP/2 — it's in the H2→H1 downgrade that discards the authoritative frame length.</p></div>
+      <div class="rc"><p class="n">02</p><p><code>H2.CL</code> / <code>H2.TE</code> / <code>H2.0</code> = which length the downgraded origin trusts: CL, TE, or none.</p></div>
+      <div class="rc"><p class="n">03</p><p>Illegal bytes in H2 fields → request splitting on downgrade. No CL/TE trick required.</p></div>
+      <div class="rc"><p class="n">04</p><p>Connection policy sets your blast radius: pooled = cross-user, 1:1 = tunnelling (+ HEAD/cache).</p></div>
+      <div class="rc"><p class="n">05</p><p>Probe for hidden H2, and always cache-bust — a front-end cache can hide a live desync.</p></div>
+      <div class="rc"><p class="n">06</p><p>H2.0 is browser-reachable. That's the doorway into client-side desync — Part 03.</p></div>
+    </div>
+  </section>
+
+  <nav class="pager">
+    <a href="part-1.html"><div class="dir">← prev</div><div class="ti">Part 01 · HTTP/1.1 desync</div></a>
+    <a class="next" href="part-3.html"><div class="dir">next →</div><div class="ti">Part 03 · Client-side &amp; browser</div></a>
+  </nav>
+
+</div>
+</body>
+</html>

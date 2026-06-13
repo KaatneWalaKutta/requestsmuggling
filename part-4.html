@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Part 04 · Impact chains — Desync Field Manual</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F4F6F2; --raised:#FFFFFF; --ink:#181B18; --ink-soft:#5C625A; --ink-faint:#8A8F88;
+  --line:#DCE0D8; --line-strong:#C4C9BF;
+  --fe:#0C7A84; --fe-soft:#DEEFEF; --fe-ink:#085059;
+  --be:#CB451B; --be-soft:#FAE6DE; --be-ink:#8A2C10;
+  --amber:#A86A08; --amber-soft:#F6ECD7;
+  --code-bg:#15181B; --code-ink:#E7E9E4; --code-faint:#7E867E;
+  --radius:14px; --radius-sm:9px;
+  --display:'Space Grotesk',ui-sans-serif,system-ui,sans-serif;
+  --body:ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,'SFMono-Regular',Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){
+:root{
+  --paper:#101315; --raised:#181B1E; --ink:#E9EBE6; --ink-soft:#9DA39B; --ink-faint:#6F756E;
+  --line:#262A2C; --line-strong:#343A3C;
+  --fe:#33BDC9; --fe-soft:#0E3331; --fe-ink:#7FE0E7;
+  --be:#FF7A4D; --be-soft:#3A1E13; --be-ink:#FFB494;
+  --amber:#E0A23A; --amber-soft:#322710;
+  --code-bg:#0B0E10; --code-ink:#E7E9E4; --code-faint:#6B736B;
+}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:920px;margin:0 auto;padding:0 24px}
+p{font-size:16px}
+em{font-style:italic}
+code{font-family:var(--mono);font-size:.86em;background:var(--raised);border:1px solid var(--line);padding:1px 5px;border-radius:4px}
+.pagebar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.pagebar .row{display:flex;align-items:center;justify-content:space-between;padding:14px 0}
+.mark{font-family:var(--mono);font-weight:700;font-size:13px;text-decoration:none;display:flex;align-items:center;gap:9px}
+.mark .dot{width:8px;height:8px;border-radius:50%;background:var(--be)}
+.mark b{color:var(--fe)}
+.crumb{font-family:var(--mono);font-size:12px;color:var(--ink-soft)}
+.navmini{display:flex;gap:8px}
+.navmini a{font-family:var(--mono);font-size:12px;text-decoration:none;padding:5px 11px;border:1px solid var(--line-strong);border-radius:7px;color:var(--ink-soft)}
+.navmini a:hover{border-color:var(--fe);color:var(--fe)}
+.rail{display:flex;gap:7px;overflow-x:auto;padding:11px 0;border-bottom:1px solid var(--line);scrollbar-width:thin}
+.rail a{flex:none;font-family:var(--mono);font-size:11px;text-decoration:none;color:var(--ink-soft);background:var(--raised);border:1px solid var(--line);padding:4px 10px;border-radius:999px;white-space:nowrap}
+.rail a:hover{border-color:var(--fe);color:var(--fe)}
+.phead{padding:52px 0 18px}
+.phead .pt{font-family:var(--mono);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--be);margin:0 0 14px}
+.phead h1{font-family:var(--display);font-weight:700;font-size:clamp(32px,5vw,52px);line-height:1.04;letter-spacing:-.02em;margin:0 0 18px}
+.phead .lede{font-size:18px;color:var(--ink-soft);max-width:64ch;margin:0}
+.block{padding:40px 0;border-top:1px solid var(--line)}
+.lbl{font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--ink-faint);margin:0 0 6px}
+.lbl b{color:var(--fe)}
+.block h2{font-family:var(--display);font-weight:500;font-size:25px;letter-spacing:-.01em;margin:0 0 18px}
+.block h3{font-family:var(--display);font-weight:500;font-size:17px;margin:26px 0 8px}
+.wire{margin:14px 0;background:var(--code-bg);border-radius:var(--radius);overflow:hidden;border:1px solid #000}
+.wire-head{display:flex;flex-wrap:wrap;gap:16px;align-items:center;padding:10px 16px;border-bottom:1px solid rgba(255,255,255,.08);font-family:var(--mono);font-size:11px;color:var(--code-faint)}
+.wire-head .k{display:inline-flex;align-items:center;gap:7px}
+.wire-head .sw{width:10px;height:10px;border-radius:2px}
+.wire pre{margin:0;padding:16px;font-family:var(--mono);font-size:12.5px;line-height:1.65;color:var(--code-ink);overflow-x:auto}
+.smug{background:rgba(203,69,27,.24);color:#ffb79b;border-radius:3px;padding:0 2px}
+.vic{background:rgba(12,122,132,.30);color:#8fe3ea;border-radius:3px;padding:0 2px}
+.kg-root{display:inline-block;font-family:var(--mono);font-size:13px;background:var(--ink);color:var(--paper);padding:8px 14px;border-radius:8px;margin:0 0 16px}
+.kg{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.branch{border:1px solid var(--line);border-radius:var(--radius-sm);padding:14px 16px;background:var(--raised);border-left:3px solid var(--be)}
+.branch h4{font-family:var(--display);font-weight:500;font-size:14px;margin:0 0 4px}
+.branch p{font-size:12.5px;color:var(--ink-soft);margin:0 0 9px}
+.leaves{display:flex;flex-wrap:wrap;gap:6px}
+.leaf{font-family:var(--mono);font-size:11.5px;background:var(--be-soft);color:var(--be-ink);padding:2px 8px;border-radius:5px}
+.model{background:var(--be-soft);border:1px solid var(--be);border-radius:var(--radius);padding:20px 24px}
+.model .one{font-family:var(--display);font-size:18px;font-weight:500;color:var(--be-ink);margin:0 0 12px}
+.model p{color:var(--ink);margin:0}
+.model .meta{font-size:14.5px;color:var(--ink-soft);margin-top:12px}
+.tech{border:1px solid var(--line);border-radius:var(--radius);padding:4px 22px 20px;margin:18px 0;background:var(--raised)}
+.tech-h{display:flex;align-items:center;gap:12px;margin:18px 0 2px;flex-wrap:wrap}
+.badge{font-family:var(--mono);font-weight:700;font-size:13px;padding:4px 10px;border-radius:7px;background:var(--ink);color:var(--paper)}
+.tech-h h3{margin:0;font-size:16px}
+.reads{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 4px}
+.read{border-radius:var(--radius-sm);padding:11px 14px;font-size:13.5px}
+.read.fe{background:var(--fe-soft);color:var(--fe-ink)}
+.read.be{background:var(--be-soft);color:var(--be-ink)}
+.read b{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.04em;margin-bottom:3px;opacity:.85}
+.when{font-size:14px;color:var(--ink-soft);margin:10px 0 0;padding-left:14px;border-left:2px solid var(--line-strong)}
+.when b{color:var(--ink)}
+.chk{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.q{display:grid;grid-template-columns:210px 1fr;gap:16px;border:1px solid var(--line);border-radius:var(--radius-sm);padding:13px 16px;background:var(--raised)}
+.q .ask{font-family:var(--mono);font-size:12.5px;color:var(--be-ink)}
+.q .ans{font-size:14.5px;color:var(--ink)}
+.tree{font-family:var(--mono);font-size:13px;background:var(--raised);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;line-height:1.9;overflow-x:auto}
+.tree .yes{color:var(--be-ink)}
+.tree .br{color:var(--ink-faint)}
+.tree .hit{background:var(--be-soft);color:var(--be-ink);padding:1px 6px;border-radius:4px}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13.5px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--mono);font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-faint);font-weight:500}
+td code{font-size:12px}
+tbody tr:hover{background:var(--raised)}
+.lab{border:1px dashed var(--line-strong);border-radius:var(--radius);padding:4px 22px 18px;background:var(--raised);margin:16px 0}
+.lab .tagrow{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 4px}
+.lab .tagrow span{font-family:var(--mono);font-size:11px;background:var(--amber-soft);color:var(--amber);padding:2px 8px;border-radius:5px}
+.ascii{font-family:var(--mono);font-size:12.5px;white-space:pre;background:var(--code-bg);color:var(--code-ink);padding:16px;border-radius:var(--radius-sm);overflow-x:auto;line-height:1.55}
+ol,ul{font-size:15px}
+ol li,ul li{margin:6px 0}
+.mcq{border:1px solid var(--line);border-radius:var(--radius-sm);margin:10px 0;background:var(--raised);overflow:hidden}
+.mcq summary{cursor:pointer;padding:14px 18px;font-size:15px;list-style:none;display:flex;gap:12px;align-items:flex-start}
+.mcq summary::-webkit-details-marker{display:none}
+.mcq summary .qn{font-family:var(--mono);font-size:12px;color:var(--be);flex:none;margin-top:2px}
+.mcq summary:hover{color:var(--fe)}
+.mcq[open] summary{border-bottom:1px solid var(--line);background:var(--paper)}
+.mcq .ans{padding:14px 18px 16px 42px;font-size:14.5px;color:var(--ink-soft)}
+.mcq .ans b{color:var(--fe)}
+.opts{padding:0 18px 8px 42px;font-family:var(--mono);font-size:13px;color:var(--ink-soft)}
+.opts span{display:block;margin:3px 0}
+.recap{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:8px}
+.rc{border:1px solid var(--line);border-left:3px solid var(--be);border-radius:0 var(--radius-sm) var(--radius-sm) 0;padding:14px 16px;background:var(--raised)}
+.rc .n{font-family:var(--mono);font-size:12px;color:var(--be);margin:0 0 5px}
+.rc p{font-size:14px;margin:0}
+.pager{display:flex;justify-content:space-between;gap:12px;margin:44px 0 60px;padding-top:24px;border-top:1px solid var(--line)}
+.pager a{flex:1;text-decoration:none;border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;transition:border-color .15s}
+.pager a:hover{border-color:var(--fe)}
+.pager .dir{font-family:var(--mono);font-size:11px;color:var(--ink-faint)}
+.pager .ti{font-family:var(--display);font-size:16px;font-weight:500;margin-top:3px}
+.pager .next{text-align:right}
+@media(max-width:740px){.kg,.recap,.reads{grid-template-columns:1fr}.q{grid-template-columns:1fr;gap:6px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="pagebar">
+  <div class="wrap">
+    <div class="row">
+      <a class="mark" href="index.html"><span class="dot"></span><span><b>DESYNC</b> // MANUAL</span></a>
+      <span class="crumb">Part 04 / Impact chains</span>
+      <div class="navmini"><a href="index.html">Home</a><a href="part-3.html">← Prev</a><a href="part-5.html">Next →</a></div>
+    </div>
+    <div class="rail">
+      <a href="#kg">01 · graph</a><a href="#model">02 · model</a><a href="#flow">03 · the chains</a><a href="#mech">04 · mechanism</a><a href="#pattern">05 · pattern</a><a href="#tree">06 · decision</a><a href="#matrix">07 · surface</a><a href="#lab">08 · labs</a><a href="#case">09 · case study</a><a href="#mcq">10 · questions</a><a href="#recap">11 · recap</a>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <header class="phead">
+    <p class="pt">Part 04 · Impact chains</p>
+    <h1>From a one-byte split to someone else's session</h1>
+    <p class="lede">A desync primitive is worthless until you point it at something. This chapter is the "so what" — turning a boundary disagreement into stolen requests, hijacked responses, poisoned caches, and cross-tenant compromise. The bug is the same; the blast radius is everything.</p>
+  </header>
+
+  <!-- 01 KG -->
+  <section class="block" id="kg">
+    <p class="lbl"><b>block 01</b> · knowledge graph</p>
+    <h2>What a primitive becomes</h2>
+    <div class="kg-root">root: you control one slot in a shared request/response stream</div>
+    <div class="kg">
+      <div class="branch"><h4>Steal the request</h4><p>Capture the victim's next request — cookies, tokens, body.</p><div class="leaves"><span class="leaf">request hijacking</span><span class="leaf">credential capture</span></div></div>
+      <div class="branch"><h4>Steal / swap the response</h4><p>Shift the response queue so users get the wrong answers.</p><div class="leaves"><span class="leaf">response queue poisoning</span><span class="leaf">response hijacking</span></div></div>
+      <div class="branch"><h4>Make it persistent</h4><p>Store the poison so it hits everyone, repeatedly.</p><div class="leaves"><span class="leaf">cache poisoning</span><span class="leaf">cache deception</span></div></div>
+      <div class="branch"><h4>Bypass the guard</h4><p>Tunnel past the front-end's checks.</p><div class="leaves"><span class="leaf">WAF bypass</span><span class="leaf">access-control evasion</span></div></div>
+      <div class="branch"><h4>Cross the tenant line</h4><p>Shared infra turns one origin's bug into many.</p><div class="leaves"><span class="leaf">multi-tenant</span><span class="leaf">third-party reach</span></div></div>
+      <div class="branch"><h4>Inject into others</h4><p>Land script or content in another user's response.</p><div class="leaves"><span class="leaf">stored XSS</span><span class="leaf">content injection</span></div></div>
+    </div>
+  </section>
+
+  <!-- 02 MODEL -->
+  <section class="block" id="model">
+    <p class="lbl"><b>block 02</b> · mental model</p>
+    <h2>You own one slot in a shared queue</h2>
+    <div class="model">
+      <p class="one">A desync hands you write access to a stream that belongs to other people. Impact is just which entry you insert, steal, or persist.</p>
+      <p>Two shared streams matter: the <strong>request queue</strong> on the back-end connection (insert a prefix → the victim's request is altered or captured) and the <strong>response queue</strong> the front-end maps back to clients (shift it → users receive each other's responses). Add a <strong>cache</strong> and any single poisoning becomes durable and broadcast to everyone. Add <strong>shared tenancy</strong> and the victims aren't even your target's users.</p>
+      <p class="meta">So the question after every confirmed desync is three toggles: <em>is the connection pooled (cross-user), is there a cache (persistence), and is the infra shared (cross-tenant)?</em> Those set your maximum impact.</p>
+    </div>
+  </section>
+
+  <!-- 03 THE CHAINS -->
+  <section class="block" id="flow">
+    <p class="lbl"><b>block 03</b> · the chains, visualised</p>
+    <h2>Four ways the slot pays off</h2>
+
+    <div class="tech" id="hijack">
+      <div class="tech-h"><span class="badge">Request hijacking</span><h3>Capture the victim's next request</h3></div>
+      <div class="wire"><div class="wire-head"><span class="k"><span class="sw" style="background:var(--be)"></span>smuggled prefix</span><span class="k"><span class="sw" style="background:var(--fe)"></span>victim's data, appended</span></div>
+<pre><span class="smug">POST /feedback HTTP/1.1
+Host: vulnerable-website.com
+Content-Length: 800
+
+comment=</span><span class="vic">GET /account HTTP/1.1
+Host: vulnerable-website.com
+Cookie: session=VICTIM-TOKEN
+...the victim's whole request lands inside "comment"...</span></pre></div>
+      <div class="reads">
+        <div class="read be"><b>smuggled prefix</b>An incomplete request whose "body" gets stored somewhere readable — a comment, profile field, or log.</div>
+        <div class="read fe"><b>victim's request</b>Is appended as that body. The attacker later reads back the victim's cookies and tokens.</div>
+      </div>
+      <p class="when"><b>Works when</b> connections are pooled and you can find a sink that stores or reflects the captured bytes. The canonical session-token theft.</p>
+    </div>
+
+    <div class="tech" id="rqp">
+      <div class="tech-h"><span class="badge">Response queue poisoning</span><h3>Shift every answer by one</h3></div>
+      <div class="ascii">normal:    req A ─► resp A     req B ─► resp B     req C ─► resp C
+            front-end maps each response to the right client
+
+poisoned:  attacker smuggles an EXTRA COMPLETE request X (it produces resp X)
+            back-end response queue:   [resp A][<span style="color:#ffb79b">resp X</span>][resp B][resp C]
+            front-end mapping is now off by one:
+               the next victim receives  <span style="color:#ffb79b">resp X</span>  (not their own)
+               every later user gets the PREVIOUS user's response  ─► cascade</div>
+      <p class="when"><b>Key difference from hijacking:</b> the smuggled request must <em>produce its own response</em>. That extra response desynchronises the front-end's response→client mapping, so users start receiving each other's responses — including ones containing private data or your injected content. Often the highest-severity outcome.</p>
+    </div>
+
+    <div class="tech" id="cachepoison">
+      <div class="tech-h"><span class="badge">Cache poisoning</span><h3>Persist the poison for everyone</h3></div>
+      <div class="ascii">smuggle a request whose response the cache stores against a VICTIM url
+   ┌─ attacker: POST / ... (smuggled GET /victim-page with attacker headers)
+   └─ cache stores attacker-influenced response  ►  keyed to /victim-page
+every later visitor to /victim-page is served the poisoned response
+   (pair with HEAD + request tunnelling from Part 02 for arbitrary body)</div>
+      <p class="when"><b>Works when</b> a cache sits in the path. Turns a one-shot desync into a durable, broadcast attack — stored XSS, redirects to attacker domains, or denial of service (CPDoS) by caching an error against a real URL.</p>
+    </div>
+
+    <div class="tech" id="deception">
+      <div class="tech-h"><span class="badge">Cache deception</span><h3>Trick the cache into storing private pages</h3></div>
+      <div class="ascii">victim is lured to:   /account/profile<span style="color:#ffb79b">.css</span>
+   front-end cache rule: "*.css is static ─► cache it"
+   origin: path-confused, returns the victim's PRIVATE /account/profile
+   cache stores the private, authenticated page under a public key
+attacker then fetches  /account/profile<span style="color:#ffb79b">.css</span>  ─► reads the victim's data</div>
+      <p class="when"><b>Works when</b> cache rules key on extension/path while the origin ignores the suffix. Distinct from poisoning: you're not injecting content, you're making the cache <em>store someone's private response</em> where you can read it. Smuggling can set up the path confusion reliably.</p>
+    </div>
+  </section>
+
+  <!-- 04 MECHANISM -->
+  <section class="block" id="mech">
+    <p class="lbl"><b>block 04</b> · mechanism</p>
+    <h2>Request queue vs response queue — get this right</h2>
+    <p>The single most-confused distinction in smuggling impact:</p>
+    <table>
+      <thead><tr><th>Attack</th><th>What you smuggle</th><th>What desyncs</th><th>Who's hit</th></tr></thead>
+      <tbody>
+        <tr><td>Request hijacking</td><td>An <em>incomplete</em> prefix</td><td>The next request gets appended to it</td><td>The next user on the connection</td></tr>
+        <tr><td>Response queue poisoning</td><td>A <em>complete</em> extra request (makes a response)</td><td>The response→client mapping shifts by one</td><td>A cascade of subsequent users</td></tr>
+        <tr><td>Cache poisoning</td><td>A request whose response gets cached</td><td>The cache stores attacker content</td><td>Everyone, until eviction</td></tr>
+        <tr><td>Cache deception</td><td>A path-confused request</td><td>The cache stores a private response publicly</td><td>The victim whose data was cached</td></tr>
+      </tbody>
+    </table>
+    <p>Rule of thumb: an <strong>incomplete</strong> smuggled request <em>captures</em> (request queue); a <strong>complete</strong> one <em>shifts responses</em> (response queue). Knowing which you've built tells you what to expect and what to demonstrate.</p>
+
+    <h3>The three impact toggles</h3>
+    <ul>
+      <li><strong>Pooled connection?</strong> No → you're limited to tunnelling (read your own smuggled response). Yes → cross-user hijacking and RQP are on the table.</li>
+      <li><strong>Cache present?</strong> Yes → persistence and broadcast. A single request poisons entries served to thousands; HEAD + tunnelling lets you forge arbitrary cached bodies.</li>
+      <li><strong>Shared tenancy / shared edge?</strong> Yes → blast radius crosses origins. One customer's desync can poison connections used for unrelated sites behind the same front-end.</li>
+    </ul>
+
+    <h3>WAF and access-control bypass</h3>
+    <p>Because the smuggled request is invisible to whichever hop parsed the boundary differently, it sails past front-end inspection. A request the WAF would block, or a path the front-end access-controls, can be smuggled to the back-end inside a body the WAF treats as inert. The control isn't defeated — it simply never sees the request.</p>
+  </section>
+
+  <!-- 05 PATTERN -->
+  <section class="block" id="pattern">
+    <p class="lbl"><b>block 05</b> · pattern recognition</p>
+    <h2>Reading a primitive for its ceiling</h2>
+    <div class="chk">
+      <div class="q"><div class="ask">My follow-up got someone else's response</div><div class="ans">Response queue is desynced → response queue poisoning. High severity; demonstrate carefully and stop before harming real users.</div></div>
+      <div class="q"><div class="ask">A field reflects my captured bytes</div><div class="ans">You have a request-hijacking sink. Point the capture at the victim's authenticated request to lift their session.</div></div>
+      <div class="q"><div class="ask">There's an X-Cache / Age / CDN cache header</div><div class="ans">Persistence available → cache poisoning. Map the cache key before firing, and always cache-bust while testing.</div></div>
+      <div class="q"><div class="ask">/x and /x.css return the same body</div><div class="ans">Path-confusion → cache deception candidate. Check what the cache rule keys on.</div></div>
+      <div class="q"><div class="ask">A WAF blocks a path directly but not when smuggled</div><div class="ans">The smuggle tunnels under inspection → access-control / WAF bypass. The back-end never saw a "blocked" request.</div></div>
+      <div class="q"><div class="ask">Many domains share this edge</div><div class="ans">Cross-tenant reach. Scope and demonstrate impact only within authorisation — third parties may be affected.</div></div>
+    </div>
+  </section>
+
+  <!-- 06 TREE -->
+  <section class="block" id="tree">
+    <p class="lbl"><b>block 06</b> · decision tree</p>
+    <h2>From confirmed desync to maximum impact</h2>
+    <div class="tree">
+<span class="br">│</span> desync primitive confirmed
+<span class="br">├─</span> connection pooled (cross-user)? <span class="yes">yes ─►</span> complete or incomplete smuggle?
+<span class="br">│      ├─</span> incomplete prefix ─► <span class="hit">request hijacking</span> (find a storage/reflect sink)
+<span class="br">│      └─</span> complete request ─► <span class="hit">response queue poisoning</span>
+<span class="br">│</span>
+<span class="br">├─</span> cache present? <span class="yes">yes ─►</span> can you key a victim URL?
+<span class="br">│      ├─</span> inject content ─► <span class="hit">cache poisoning</span> (+ HEAD/tunnelling for arbitrary body)
+<span class="br">│      └─</span> store a private page ─► <span class="hit">cache deception</span>
+<span class="br">│</span>
+<span class="br">├─</span> front-end blocks something you can smuggle? ─► <span class="hit">WAF / access-control bypass</span>
+<span class="br">│</span>
+<span class="br">└─</span> connection NOT pooled (1:1)? ─► <span class="hit">tunnelling</span> (Part 02) ─► + cache ─► poisoning
+    </div>
+  </section>
+
+  <!-- 07 MATRIX -->
+  <section class="block" id="matrix">
+    <p class="lbl"><b>block 07</b> · attack-surface matrix</p>
+    <h2>Symptom → impact → demonstration</h2>
+    <table>
+      <thead><tr><th>Observed</th><th>Impact unlocked</th><th>Requires</th><th>Safe demonstration</th></tr></thead>
+      <tbody>
+        <tr><td>Follow-up returns another user's response</td><td>Response queue poisoning</td><td>Pooled conn + complete smuggle</td><td>Capture your own benign canary, not real PII</td></tr>
+        <tr><td>Captured bytes appear in a stored field</td><td>Request hijacking → session theft</td><td>Pooled conn + storage sink</td><td>Use a test account as the "victim"</td></tr>
+        <tr><td>Cache headers present</td><td>Cache poisoning / CPDoS</td><td>Cache + controllable response</td><td>Poison a unique cache-buster URL only</td></tr>
+        <tr><td><code>/x.css</code> ≡ <code>/x</code></td><td>Cache deception</td><td>Extension-based cache rule</td><td>Target your own authenticated session</td></tr>
+        <tr><td>Blocked path smuggles through</td><td>WAF / ACL bypass</td><td>Boundary discrepancy</td><td>Reach a benign internal-only endpoint</td></tr>
+        <tr><td>Shared edge across domains</td><td>Cross-tenant / third-party</td><td>Shared pool / cache</td><td>Stay strictly within authorised scope</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 08 LABS -->
+  <section class="block" id="lab">
+    <p class="lbl"><b>block 08</b> · hypothetical labs</p>
+    <h2>Three builds, escalating blast radius</h2>
+    <div class="lab">
+      <div class="tagrow"><span>lab 4A</span><span>request capture</span><span>~40 min</span></div>
+      <h3>Objective</h3>
+      <p>Use a CL.TE/TE.CL primitive to capture a "victim" request into a storage sink and read back its session cookie.</p>
+      <div class="ascii">  smuggle: POST /comment  (incomplete, large CL)
+  victim's next request  ─► appended into the comment body
+  attacker reads the comment  ─► victim's Cookie header</div>
+      <h3>Expected findings</h3>
+      <ul><li>After the victim (a second test session) browses, the stored comment contains their request line and cookies.</li></ul>
+      <h3>Troubleshooting</h3>
+      <ul><li>Capture truncates → raise the smuggled Content-Length to swallow the whole victim request.</li><li>Nothing captured → connection isn't pooled, or the sink doesn't store raw bytes.</li></ul>
+    </div>
+
+    <div class="lab">
+      <div class="tagrow"><span>lab 4B</span><span>response queue poisoning</span><span>~40 min</span></div>
+      <h3>Objective</h3>
+      <p>Smuggle a complete extra request to shift the response queue and receive a response meant for another connection.</p>
+      <div class="ascii">  smuggle a COMPLETE GET /your-canary  (produces resp X)
+  send a normal request  ─► you receive resp X instead of your own
+  confirm the off-by-one, then STOP (don't harvest real users)</div>
+      <h3>Expected findings</h3>
+      <ul><li>Your benign request returns the canary's response — proof the queue shifted.</li></ul>
+      <h3>Troubleshooting</h3>
+      <ul><li>No shift → your smuggle was incomplete (that's hijacking, not RQP). Make it a complete request that yields a response.</li></ul>
+    </div>
+
+    <div class="lab">
+      <div class="tagrow"><span>lab 4C</span><span>cache poisoning</span><span>~35 min</span></div>
+      <h3>Objective</h3>
+      <p>Chain a desync into a cached, broadcast response on a unique cache-buster URL (never a shared one).</p>
+      <div class="ascii">  smuggle a request whose response is cacheable
+  key it to  /?cb=UNIQUE  so only your test key is poisoned
+  re-fetch  /?cb=UNIQUE  ─► served the poisoned response from cache</div>
+      <h3>Expected findings</h3>
+      <ul><li>A second fetch of your cache-buster URL returns the injected content with a cache-hit header.</li></ul>
+      <h3>Troubleshooting</h3>
+      <ul><li>Won't cache → response isn't cacheable; adjust headers or pick a cacheable route. Keep the key unique to avoid hitting real users.</li></ul>
+    </div>
+  </section>
+
+  <!-- 09 CASE STUDY -->
+  <section class="block" id="case">
+    <p class="lbl"><b>block 09</b> · case study</p>
+    <h2>Pingora, CVE-2025-4366 — a desync that poisoned the cache</h2>
+    <p><strong>Architecture.</strong> Cloudflare's Rust proxy framework Pingora, with HTTP/1.1 caching enabled (the <code>pingora-proxy</code> / <code>pingora-cache</code> crates), deployed to a slice of CDN free-tier traffic.</p>
+    <p><strong>Vulnerability.</strong> On a <em>cache hit</em>, Pingora served the cached response <strong>without fully draining the incoming HTTP/1.1 request body</strong> before reusing the connection. Those leftover, attacker-controlled bytes sat in the buffer and were mis-parsed as a separate request — a textbook body-drain desync. The smuggled request could inject headers and a URL into the next valid request on that connection.</p>
+    <p><strong>Impact.</strong> Cache poisoning and request manipulation. The standout twist: an attacker could make visitors to Cloudflare-hosted sites issue requests to an attacker-controlled origin — because some origins answered the rewritten <code>Host</code> with a 301 redirect, the victim's browser followed it and leaked the originally-requested URL in the <code>Referer</code>. A request-smuggling primitive became a privacy leak of users' browsing.</p>
+    <p><strong>Response.</strong> Reported via bug bounty on 2025-04-11; mitigated within ~22 hours and fixed in Pingora 0.5.0. A 2026 follow-up wave (CVE-2026-2835 and siblings) hit <em>standalone</em> Pingora ingress deployments via HTTP/1.0 bodies and multiple <code>Transfer-Encoding</code> headers; Cloudflare's own edge was unaffected because it doesn't run Pingora as an ingress proxy, and 0.8.0 hardened length parsing to RFC 9112.</p>
+    <p><strong>Lessons.</strong> (1) "Drain the body before reusing the connection" is a load-bearing invariant — break it and you have CL.0-style desync. (2) A cache turns one request into a broadcast and a persistent one. (3) The same code (Pingora) can be safe in one architecture (Cloudflare edge) and exploitable in another (standalone ingress) — <em>architecture decides exploitability</em>, which is the whole of Part 05.</p>
+  </section>
+
+  <!-- 10 MCQ -->
+  <section class="block" id="mcq">
+    <p class="lbl"><b>block 10</b> · advanced questions</p>
+    <h2>Ten on turning primitives into impact</h2>
+
+    <details class="mcq"><summary><span class="qn">Q1</span><span>What distinguishes a smuggle that causes request hijacking from one that causes response queue poisoning?</span></summary>
+      <div class="opts"><span>A. The HTTP version</span><span>B. Incomplete prefix → hijacking; complete request (produces a response) → response queue poisoning</span><span>C. The cache</span><span>D. Nothing</span></div>
+      <div class="ans"><b>B.</b> An incomplete prefix waits for the victim's request to complete it (capture). A complete smuggled request emits its own response, desynchronising the response→client mapping.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q2</span><span>Why is response queue poisoning often more severe than request hijacking?</span></summary>
+      <div class="opts"><span>A. It's faster</span><span>B. It cascades — every subsequent user on the connection gets the previous user's response</span><span>C. It needs no desync</span><span>D. It only affects the attacker</span></div>
+      <div class="ans"><b>B.</b> The off-by-one mapping persists for the connection's lifetime, so a single smuggle can leak many users' responses in sequence.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q3</span><span>How does a cache change the impact of a one-shot desync?</span></summary>
+      <div class="opts"><span>A. It blocks it</span><span>B. It makes the poison persistent and broadcast to every visitor of the cached URL</span><span>C. It encrypts it</span><span>D. No change</span></div>
+      <div class="ans"><b>B.</b> A cache stores the attacker-influenced response and serves it repeatedly to all users until eviction — turning a transient bug into a durable, mass-impact one.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q4</span><span>What is the core difference between cache poisoning and cache deception?</span></summary>
+      <div class="opts"><span>A. They're identical</span><span>B. Poisoning injects attacker content into the cache; deception makes the cache store a victim's private response where the attacker can read it</span><span>C. Deception needs HTTP/2</span><span>D. Poisoning is client-side</span></div>
+      <div class="ans"><b>B.</b> Poisoning is about <em>writing</em> malicious content for others; deception is about <em>reading</em> someone else's private content the cache wrongly stored publicly.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q5</span><span>Why does smuggling bypass a WAF that sits in the request path?</span></summary>
+      <div class="opts"><span>A. The WAF is disabled</span><span>B. The smuggled request lives inside a body the WAF parses as inert data, so it never inspects it as a request</span><span>C. WAFs ignore POST</span><span>D. It uses TLS</span></div>
+      <div class="ans"><b>B.</b> The control isn't broken — the request simply isn't visible to it as a request, because the WAF read the boundary the same way the front-end did.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q6</span><span>In CVE-2025-4366, what invariant did Pingora break to enable the desync?</span></summary>
+      <div class="opts"><span>A. TLS validation</span><span>B. Fully draining the HTTP/1.1 request body before reusing the connection on a cache hit</span><span>C. DNS resolution</span><span>D. Cookie parsing</span></div>
+      <div class="ans"><b>B.</b> Leftover, undrained body bytes were mis-parsed as a separate request — a CL.0-style body-drain desync triggered specifically on cache hits.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q7</span><span>How did the Pingora bug escalate from request smuggling to a privacy leak of users' browsing?</span></summary>
+      <div class="opts"><span>A. It stole passwords directly</span><span>B. A rewritten Host triggered origin 301 redirects to the attacker, and browsers leaked the original URL in the Referer</span><span>C. It read localStorage</span><span>D. It disabled HTTPS</span></div>
+      <div class="ans"><b>B.</b> The chain went desync → Host rewrite → origin redirect → browser follows → <code>Referer</code> leaks the originally-requested URL to the attacker's server.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q8</span><span>Your smuggle only ever returns your own response on a 1:1 connection. What's the realistic impact path?</span></summary>
+      <div class="opts"><span>A. None</span><span>B. Request tunnelling, and with a cache + HEAD, cache poisoning that still reaches others</span><span>C. Response queue poisoning</span><span>D. Request hijacking</span></div>
+      <div class="ans"><b>B.</b> No pooling means no cross-user request smuggling, but tunnelling plus a cache can still forge entries that everyone receives.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q9</span><span>While demonstrating response queue poisoning on a live program, what's the responsible approach?</span></summary>
+      <div class="opts"><span>A. Harvest as many real sessions as possible</span><span>B. Prove the off-by-one with a benign canary and stop before capturing real users' data</span><span>C. Cache the homepage with malware</span><span>D. Run it for hours</span></div>
+      <div class="ans"><b>B.</b> Confirm the mechanism with a controlled canary; capturing real users' responses risks harm and exceeds most authorisation. Demonstrate impact, don't cause it.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q10</span><span>The same Pingora code was exploitable as standalone ingress but not on Cloudflare's edge. What's the lesson?</span></summary>
+      <div class="opts"><span>A. Rust is insecure</span><span>B. Architecture decides exploitability — the surrounding deployment, not just the code, determines whether a desync is reachable</span><span>C. CDNs are always safe</span><span>D. Caching is always the problem</span></div>
+      <div class="ans"><b>B.</b> Cloudflare didn't use Pingora as an ingress proxy, so the 2026 ingress bugs couldn't be triggered there. Where a component sits in the chain is as important as the component itself — the thesis of Part 05.</div></details>
+  </section>
+
+  <!-- 11 RECAP -->
+  <section class="block" id="recap">
+    <p class="lbl"><b>block 11</b> · recap</p>
+    <h2>Carry these into Part 05</h2>
+    <div class="recap">
+      <div class="rc"><p class="n">01</p><p>A desync gives you one slot in a shared stream. Impact = what you insert, steal, or persist.</p></div>
+      <div class="rc"><p class="n">02</p><p>Incomplete smuggle → captures (request queue). Complete smuggle → shifts responses (response queue).</p></div>
+      <div class="rc"><p class="n">03</p><p>A cache turns transient into durable and broadcast. Poisoning writes; deception reads private pages.</p></div>
+      <div class="rc"><p class="n">04</p><p>Three toggles set your ceiling: pooled connection, cache present, shared tenancy.</p></div>
+      <div class="rc"><p class="n">05</p><p>Smuggling bypasses WAFs by being invisible as a request — the control never sees it.</p></div>
+      <div class="rc"><p class="n">06</p><p>Demonstrate impact responsibly — benign canaries, unique cache-busters, test accounts only.</p></div>
+    </div>
+  </section>
+
+  <nav class="pager">
+    <a href="part-3.html"><div class="dir">← prev</div><div class="ti">Part 03 · Client-side &amp; browser</div></a>
+    <a class="next" href="part-5.html"><div class="dir">next →</div><div class="ti">Part 05 · Infrastructure</div></a>
+  </nav>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Part 06 · Detection &amp; the pentest workflow — Desync Field Manual</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F4F6F2; --raised:#FFFFFF; --ink:#181B18; --ink-soft:#5C625A; --ink-faint:#8A8F88;
+  --line:#DCE0D8; --line-strong:#C4C9BF;
+  --fe:#0C7A84; --fe-soft:#DEEFEF; --fe-ink:#085059;
+  --be:#CB451B; --be-soft:#FAE6DE; --be-ink:#8A2C10;
+  --amber:#A86A08; --amber-soft:#F6ECD7;
+  --code-bg:#15181B; --code-ink:#E7E9E4; --code-faint:#7E867E;
+  --radius:14px; --radius-sm:9px;
+  --display:'Space Grotesk',ui-sans-serif,system-ui,sans-serif;
+  --body:ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,'SFMono-Regular',Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){
+:root{
+  --paper:#101315; --raised:#181B1E; --ink:#E9EBE6; --ink-soft:#9DA39B; --ink-faint:#6F756E;
+  --line:#262A2C; --line-strong:#343A3C;
+  --fe:#33BDC9; --fe-soft:#0E3331; --fe-ink:#7FE0E7;
+  --be:#FF7A4D; --be-soft:#3A1E13; --be-ink:#FFB494;
+  --amber:#E0A23A; --amber-soft:#322710;
+  --code-bg:#0B0E10; --code-ink:#E7E9E4; --code-faint:#6B736B;
+}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:920px;margin:0 auto;padding:0 24px}
+p{font-size:16px}
+em{font-style:italic}
+code{font-family:var(--mono);font-size:.86em;background:var(--raised);border:1px solid var(--line);padding:1px 5px;border-radius:4px}
+.pagebar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.pagebar .row{display:flex;align-items:center;justify-content:space-between;padding:14px 0}
+.mark{font-family:var(--mono);font-weight:700;font-size:13px;text-decoration:none;display:flex;align-items:center;gap:9px}
+.mark .dot{width:8px;height:8px;border-radius:50%;background:var(--be)}
+.mark b{color:var(--fe)}
+.crumb{font-family:var(--mono);font-size:12px;color:var(--ink-soft)}
+.navmini{display:flex;gap:8px}
+.navmini a{font-family:var(--mono);font-size:12px;text-decoration:none;padding:5px 11px;border:1px solid var(--line-strong);border-radius:7px;color:var(--ink-soft)}
+.navmini a:hover{border-color:var(--fe);color:var(--fe)}
+.rail{display:flex;gap:7px;overflow-x:auto;padding:11px 0;border-bottom:1px solid var(--line);scrollbar-width:thin}
+.rail a{flex:none;font-family:var(--mono);font-size:11px;text-decoration:none;color:var(--ink-soft);background:var(--raised);border:1px solid var(--line);padding:4px 10px;border-radius:999px;white-space:nowrap}
+.rail a:hover{border-color:var(--fe);color:var(--fe)}
+.phead{padding:52px 0 18px}
+.phead .pt{font-family:var(--mono);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--be);margin:0 0 14px}
+.phead h1{font-family:var(--display);font-weight:700;font-size:clamp(32px,5vw,52px);line-height:1.04;letter-spacing:-.02em;margin:0 0 18px}
+.phead .lede{font-size:18px;color:var(--ink-soft);max-width:64ch;margin:0}
+.block{padding:40px 0;border-top:1px solid var(--line)}
+.lbl{font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--ink-faint);margin:0 0 6px}
+.lbl b{color:var(--fe)}
+.block h2{font-family:var(--display);font-weight:500;font-size:25px;letter-spacing:-.01em;margin:0 0 18px}
+.block h3{font-family:var(--display);font-weight:500;font-size:17px;margin:26px 0 8px}
+.wire{margin:14px 0;background:var(--code-bg);border-radius:var(--radius);overflow:hidden;border:1px solid #000}
+.wire pre{margin:0;padding:16px;font-family:var(--mono);font-size:12.5px;line-height:1.7;color:var(--code-ink);overflow-x:auto}
+.wire .uniq{color:#ffb79b}
+.wire .ok{color:#8fe3ea}
+.kg-root{display:inline-block;font-family:var(--mono);font-size:13px;background:var(--ink);color:var(--paper);padding:8px 14px;border-radius:8px;margin:0 0 16px}
+.kg{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.branch{border:1px solid var(--line);border-radius:var(--radius-sm);padding:14px 16px;background:var(--raised);border-left:3px solid var(--fe)}
+.branch.w{border-left-color:var(--be)}
+.branch h4{font-family:var(--display);font-weight:500;font-size:14px;margin:0 0 4px}
+.branch p{font-size:12.5px;color:var(--ink-soft);margin:0 0 9px}
+.leaves{display:flex;flex-wrap:wrap;gap:6px}
+.leaf{font-family:var(--mono);font-size:11.5px;background:var(--fe-soft);color:var(--fe-ink);padding:2px 8px;border-radius:5px}
+.branch.w .leaf{background:var(--be-soft);color:var(--be-ink)}
+.model{background:var(--fe-soft);border:1px solid var(--fe);border-radius:var(--radius);padding:20px 24px}
+.model .one{font-family:var(--display);font-size:18px;font-weight:500;color:var(--fe-ink);margin:0 0 12px}
+.model p{color:var(--ink);margin:0}
+.model .meta{font-size:14.5px;color:var(--ink-soft);margin-top:12px}
+.tech{border:1px solid var(--line);border-radius:var(--radius);padding:4px 22px 20px;margin:18px 0;background:var(--raised)}
+.tech-h{display:flex;align-items:center;gap:12px;margin:18px 0 2px;flex-wrap:wrap}
+.badge{font-family:var(--mono);font-weight:700;font-size:13px;padding:4px 10px;border-radius:7px;background:var(--ink);color:var(--paper)}
+.tech-h h3{margin:0;font-size:16px}
+.when{font-size:14px;color:var(--ink-soft);margin:10px 0 0;padding-left:14px;border-left:2px solid var(--line-strong)}
+.when b{color:var(--ink)}
+.chk{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.q{display:grid;grid-template-columns:210px 1fr;gap:16px;border:1px solid var(--line);border-radius:var(--radius-sm);padding:13px 16px;background:var(--raised)}
+.q .ask{font-family:var(--mono);font-size:12.5px;color:var(--be-ink)}
+.q .ans{font-size:14.5px;color:var(--ink)}
+.tree{font-family:var(--mono);font-size:13px;background:var(--raised);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;line-height:1.9;overflow-x:auto}
+.tree .yes{color:var(--be-ink)}
+.tree .br{color:var(--ink-faint)}
+.tree .hit{background:var(--fe-soft);color:var(--fe-ink);padding:1px 6px;border-radius:4px}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13.5px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--mono);font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-faint);font-weight:500}
+td code{font-size:12px}
+tbody tr:hover{background:var(--raised)}
+.lab{border:1px dashed var(--line-strong);border-radius:var(--radius);padding:4px 22px 18px;background:var(--raised);margin:16px 0}
+.lab .tagrow{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 4px}
+.lab .tagrow span{font-family:var(--mono);font-size:11px;background:var(--amber-soft);color:var(--amber);padding:2px 8px;border-radius:5px}
+.ascii{font-family:var(--mono);font-size:12.5px;white-space:pre;background:var(--code-bg);color:var(--code-ink);padding:16px;border-radius:var(--radius-sm);overflow-x:auto;line-height:1.6}
+.ascii .ph{color:#8fe3ea}
+.ascii .mk{color:#f2cf7e}
+ol,ul{font-size:15px}
+ol li,ul li{margin:6px 0}
+.mcq{border:1px solid var(--line);border-radius:var(--radius-sm);margin:10px 0;background:var(--raised);overflow:hidden}
+.mcq summary{cursor:pointer;padding:14px 18px;font-size:15px;list-style:none;display:flex;gap:12px;align-items:flex-start}
+.mcq summary::-webkit-details-marker{display:none}
+.mcq summary .qn{font-family:var(--mono);font-size:12px;color:var(--be);flex:none;margin-top:2px}
+.mcq summary:hover{color:var(--fe)}
+.mcq[open] summary{border-bottom:1px solid var(--line);background:var(--paper)}
+.mcq .ans{padding:14px 18px 16px 42px;font-size:14.5px;color:var(--ink-soft)}
+.mcq .ans b{color:var(--fe)}
+.opts{padding:0 18px 8px 42px;font-family:var(--mono);font-size:13px;color:var(--ink-soft)}
+.opts span{display:block;margin:3px 0}
+.recap{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:8px}
+.rc{border:1px solid var(--line);border-left:3px solid var(--be);border-radius:0 var(--radius-sm) var(--radius-sm) 0;padding:14px 16px;background:var(--raised)}
+.rc .n{font-family:var(--mono);font-size:12px;color:var(--be);margin:0 0 5px}
+.rc p{font-size:14px;margin:0}
+.pager{display:flex;justify-content:space-between;gap:12px;margin:44px 0 60px;padding-top:24px;border-top:1px solid var(--line)}
+.pager a{flex:1;text-decoration:none;border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;transition:border-color .15s}
+.pager a:hover{border-color:var(--fe)}
+.pager .dir{font-family:var(--mono);font-size:11px;color:var(--ink-faint)}
+.pager .ti{font-family:var(--display);font-size:16px;font-weight:500;margin-top:3px}
+.pager .next{text-align:right}
+@media(max-width:740px){.kg,.recap{grid-template-columns:1fr}.q{grid-template-columns:1fr;gap:6px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="pagebar">
+  <div class="wrap">
+    <div class="row">
+      <a class="mark" href="index.html"><span class="dot"></span><span><b>DESYNC</b> // MANUAL</span></a>
+      <span class="crumb">Part 06 / Detection &amp; workflow</span>
+      <div class="navmini"><a href="index.html">Home</a><a href="part-5.html">← Prev</a><a href="part-7.html">Next →</a></div>
+    </div>
+    <div class="rail">
+      <a href="#kg">01 · graph</a><a href="#model">02 · model</a><a href="#flow">03 · the loop</a><a href="#mech">04 · scanning</a><a href="#pattern">05 · pattern</a><a href="#tree">06 · decision</a><a href="#matrix">07 · tooling</a><a href="#lab">08 · labs</a><a href="#case">09 · case study</a><a href="#mcq">10 · questions</a><a href="#recap">11 · recap</a>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <header class="phead">
+    <p class="pt">Part 06 · Detection &amp; the pentest workflow</p>
+    <h1>The loop that finds desync on purpose</h1>
+    <p class="lede">Accidental discovery is how the field started; repeatable methodology is how you stay top-tier. This is the full loop — recon to proven impact — built around the 2025 shift to parser-discrepancy detection, and the one false positive that wastes everyone's time.</p>
+  </header>
+
+  <!-- 01 KG -->
+  <section class="block" id="kg">
+    <p class="lbl"><b>block 01</b> · knowledge graph</p>
+    <h2>The workflow, end to end</h2>
+    <div class="kg-root">root: probe for root-cause discrepancies, confirm, escalate</div>
+    <div class="kg">
+      <div class="branch"><h4>Map</h4><p>Understand the chain before touching boundaries.</p><div class="leaves"><span class="leaf">recon</span><span class="leaf">fingerprint</span><span class="leaf">protocol map</span></div></div>
+      <div class="branch"><h4>Probe</h4><p>Differential analysis, one variable at a time.</p><div class="leaves"><span class="leaf">parser-discrepancy scan</span><span class="leaf">discrepancy lens</span></div></div>
+      <div class="branch"><h4>Confirm</h4><p>Distinct response, not timing; rule out pipelining.</p><div class="leaves"><span class="leaf">Confirmed ≠ Probable</span><span class="leaf">anti-false-positive</span></div></div>
+      <div class="branch w"><h4>Exploit</h4><p>Pick the variant; build the primitive.</p><div class="leaves"><span class="leaf">Turbo Intruder</span><span class="leaf">offset tuning</span></div></div>
+      <div class="branch w"><h4>Prove</h4><p>Demonstrate impact safely and responsibly.</p><div class="leaves"><span class="leaf">benign canary</span><span class="leaf">scoped PoC</span></div></div>
+      <div class="branch w"><h4>Report</h4><p>Reproducible steps, real-world impact.</p><div class="leaves"><span class="leaf">clear repro</span><span class="leaf">remediation</span></div></div>
+    </div>
+  </section>
+
+  <!-- 02 MODEL -->
+  <section class="block" id="model">
+    <p class="lbl"><b>block 02</b> · mental model</p>
+    <h2>Detection is measurement, not guessing</h2>
+    <div class="model">
+      <p class="one">Don't ask "does this payload work?" Ask "do these two parsers disagree about this one mutation?" — and measure it.</p>
+      <p>The 2025 leap (HTTP Request Smuggler v3) is <strong>root-cause detection</strong>: instead of firing canned CL.TE/TE.CL payloads and hoping, you send a request with a subtly mutated header and watch whether it produces a response that a normal request <em>cannot</em>. A unique response means one hop saw the mutation and another didn't — a parser discrepancy — which is the root cause of every desync class. This is dramatically more reliable and resistant to target-specific quirks than payload spraying.</p>
+      <p class="meta">Two disciplines flow from this: confirm with a <em>distinct, attacker-chosen response</em> (never timing alone), and rigorously rule out HTTP pipelining, which mimics smuggling and produces the field's most common false positive.</p>
+    </div>
+  </section>
+
+  <!-- 03 THE LOOP -->
+  <section class="block" id="flow">
+    <p class="lbl"><b>block 03</b> · the workflow</p>
+    <h2>Eleven phases, each with a goal and a trap</h2>
+    <div class="ascii"><span class="ph">recon</span> ─► <span class="ph">fingerprint</span> ─► <span class="ph">proxy ID</span> ─► <span class="ph">CDN detect</span> ─► <span class="ph">WAF detect</span> ─► <span class="ph">protocol map</span>
+   ─► <span class="ph">parser map</span> ─► <span class="ph">differential analysis</span> ─► <span class="ph">desync discovery</span>
+   ─► <span class="ph">exploitation</span> ─► <span class="mk">impact demonstration</span></div>
+    <table>
+      <thead><tr><th>Phase</th><th>Goal</th><th>Tools / Burp</th><th>Common mistake</th></tr></thead>
+      <tbody>
+        <tr><td>Recon</td><td>Enumerate hosts, endpoints, methods</td><td>Burp crawl, content discovery</td><td>Ignoring static/redirect routes (the CL.0 gold)</td></tr>
+        <tr><td>Fingerprint</td><td>Name each layer in the chain</td><td>Headers, error pages, timing (Part 05)</td><td>Trusting the advertised <code>Server</code> header</td></tr>
+        <tr><td>Proxy / CDN / WAF detect</td><td>Locate intermediaries</td><td><code>CF-Ray</code>, <code>X-Cache</code>, block pages</td><td>Assuming one hop = the whole stack</td></tr>
+        <tr><td>Protocol map</td><td>Find H2-advertised / H1-below downgrades</td><td>Burp H2 tab, ALPN probes, hidden-H2 test</td><td>Taking "H1-only" at face value</td></tr>
+        <tr><td>Parser map</td><td>Classify each hop's header handling</td><td>HTTP Request Smuggler v3 discrepancy scan</td><td>Spraying payloads instead of classifying</td></tr>
+        <tr><td>Differential analysis</td><td>Find the disagreeing pair</td><td>One mutation at a time; label both ends</td><td>Changing two variables at once</td></tr>
+        <tr><td>Desync discovery</td><td>Establish a primitive</td><td>Timeout hint → distinct-response confirm</td><td>Calling a timing blip "confirmed"</td></tr>
+        <tr><td>Exploitation</td><td>Build the smuggle reliably</td><td>Turbo Intruder, single-connection grouping</td><td>Leaving Burp's CL auto-update on</td></tr>
+        <tr><td>Impact demo</td><td>Prove real consequence, safely</td><td>Benign canary, unique cache-buster</td><td>Harvesting real users' data</td></tr>
+      </tbody>
+    </table>
+    <p>Escalation opportunities sit at every phase: a fingerprint reveals a known-vendor bug class; a downgrade in protocol-map opens Part 02; a body-ignoring endpoint in recon is a CL.0/CSD lead. The phases aren't strictly linear — findings loop you back to re-map.</p>
+  </section>
+
+  <!-- 04 SCANNING -->
+  <section class="block" id="mech">
+    <p class="lbl"><b>block 04</b> · parser-discrepancy scanning</p>
+    <h2>How root-cause detection actually works</h2>
+    <p>The technique (building on Daniel Thacher's 2021 header-smuggling idea) sends a request with a header that's <em>partially hidden</em> from one parser — e.g. a malformed or split <code>Host</code> — and watches for a response that a normal request can't produce. If the mutated request yields a unique status or error, one hop processed the header and another didn't: a discrepancy.</p>
+    <div class="wire"><pre>GET / HTTP/1.1
+Host: redacted-corp                <span class="ok">─► HTTP/1.1 200 OK   (normal)</span>
+
+GET / HTTP/1.1
+<span class="uniq">Xost</span>: redacted-corp                <span class="ok">─► HTTP/1.1 200 OK</span>
+Host: redacted-corp
+
+GET / HTTP/1.1
+Host: redacted-corp
+<span class="uniq">Xost</span>: redacted-corp                <span class="uniq">─► HTTP/1.1 503  (UNIQUE — a normal request can't cause this)</span></pre></div>
+    <p>That unique 503 is the tell: the two parsers disagree about the mutated header, so a desync primitive is likely. HTTP Request Smuggler v3 automates this across many mutations, classifying each as HIDDEN / VISIBLE / IGNORED / BLOCKED / DISCREPANCY (Part 00) and reporting <strong>root-cause discrepancies</strong> rather than payload hits — which is why it bypasses defences tuned to block classic payloads.</p>
+
+    <h3>Confirmed, not Probable — and the pipelining trap</h3>
+    <p>The single biggest time-sink in 2025-era hunting is mistaking <strong>HTTP pipelining</strong> for smuggling. When a connection is reused, sending two requests back-to-back can <em>look</em> like a smuggle (the second response seems "appended") even though the server is simply pipelining normally — no desync. Discipline:</p>
+    <ul>
+      <li>Treat a tool's "Probable" as a lead, not a finding. Push for <strong>Confirmed</strong>.</li>
+      <li>Confirm with a distinct, attacker-chosen response (a smuggled odd method or a 404 from a path you chose) — something a normal pipelined connection can't produce.</li>
+      <li>If manual confirmation fails after a "Probable", suspect pipelining and move on rather than burning hours.</li>
+    </ul>
+
+    <h3>Timing as a hint, precision as a tool</h3>
+    <p>Timeout-based detection (a smuggle that strands the back-end waiting) is a useful <em>discovery</em> signal but never proof — latency noise lies. For timing-sensitive confirmation and for pause-based desync, precise request sequencing matters: Turbo Intruder gives you single-connection ordering and last-byte synchronisation, and the single-packet technique (from race-condition research) can collapse network jitter when you need requests to land together.</p>
+  </section>
+
+  <!-- 05 PATTERN -->
+  <section class="block" id="pattern">
+    <p class="lbl"><b>block 05</b> · pattern recognition</p>
+    <h2>Reading your own scan output</h2>
+    <div class="chk">
+      <div class="q"><div class="ask">Tool says "Probable CL.0"</div><div class="ans">A lead, not a win. Manually confirm with a distinct response; a "Probable" that won't confirm is usually pipelining.</div></div>
+      <div class="q"><div class="ask">A mutated header yields a unique error</div><div class="ans">Parser discrepancy — the root cause. This is the high-value signal v3 is built to surface.</div></div>
+      <div class="q"><div class="ask">Follow-up just experiences a delay</div><div class="ans">Discovery hint only. Don't report it; convert to a distinct-response confirmation first.</div></div>
+      <div class="q"><div class="ask">Second response looks "appended"</div><div class="ans">Could be smuggling or plain pipelining. Prove it with an attacker-chosen response a normal connection can't produce.</div></div>
+      <div class="q"><div class="ask">Burp keeps fixing my Content-Length</div><div class="ans">Disable "Update Content-Length" — your deliberate mismatch is the test.</div></div>
+      <div class="q"><div class="ask">Scan is clean but it's Apache/Varnish</div><div class="ans">Re-run with pause-based / connection-state checks enabled; static probes miss timing-elicited CL.0.</div></div>
+    </div>
+  </section>
+
+  <!-- 06 TREE -->
+  <section class="block" id="tree">
+    <p class="lbl"><b>block 06</b> · decision tree</p>
+    <h2>From scan result to verdict</h2>
+    <div class="tree">
+<span class="br">│</span> ran parser-discrepancy scan
+<span class="br">├─</span> unique response on a mutation? <span class="yes">yes ─►</span> discrepancy found ─► pick variant (Parts 01–03)
+<span class="br">│</span>
+<span class="br">├─</span> tool says "Probable"? <span class="yes">yes ─►</span> manual distinct-response confirm
+<span class="br">│      ├─</span> confirmed ─► <span class="hit">real desync</span> ─► exploit
+<span class="br">│      └─</span> won't confirm ─► <span class="hit">likely pipelining</span> ─► discard, move on
+<span class="br">│</span>
+<span class="br">├─</span> only a timing delay? ─► hint only ─► <span class="hit">convert to distinct-response test</span>
+<span class="br">│</span>
+<span class="br">└─</span> clean, but Apache/Varnish/cache present? ─► <span class="hit">enable pause-based / connection-state scans</span>
+    </div>
+  </section>
+
+  <!-- 07 TOOLING -->
+  <section class="block" id="matrix">
+    <p class="lbl"><b>block 07</b> · tooling matrix</p>
+    <h2>The 2026 kit</h2>
+    <table>
+      <thead><tr><th>Tool</th><th>Use it for</th><th>Note</th></tr></thead>
+      <tbody>
+        <tr><td>HTTP Request Smuggler v3</td><td>Parser-discrepancy + CL.TE/TE.CL/H2/CSD/pause-based scanning</td><td>Root-cause detection; "research mode"; DAST integration. v3.0.1 fixed a CL.0 pipelining false positive.</td></tr>
+        <tr><td>Turbo Intruder</td><td>Precise sequencing, single-connection, exploit delivery</td><td>Kettle's scripts on github.com/albinowax; handles offsets/last-byte sync</td></tr>
+        <tr><td>Burp Repeater (2025.10+)</td><td>Manual confirmation, H2 tab, request grouping</td><td>Disable "Update Content-Length"; send down one connection</td></tr>
+        <tr><td>Param Miner</td><td>Hidden headers / cache-key inputs</td><td>Surfaces inputs that feed cache poisoning</td></tr>
+        <tr><td><code>smuggler.py</code></td><td>Quick CL/TE permutation checks</td><td>Good first pass; verify hits manually</td></tr>
+        <tr><td><code>h2csmuggler</code></td><td>HTTP/2 cleartext (h2c) upgrade smuggling / tunnelling</td><td>Distinct from downgrade desync</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 08 LABS -->
+  <section class="block" id="lab">
+    <p class="lbl"><b>block 08</b> · hypothetical labs</p>
+    <h2>Run the loop for real</h2>
+    <div class="lab">
+      <div class="tagrow"><span>lab 6A</span><span>discrepancy scan</span><span>~40 min</span></div>
+      <h3>Objective</h3>
+      <p>Use a parser-discrepancy approach to find a desync without sending a single classic payload.</p>
+      <div class="ascii">  baseline a normal request's responses
+  mutate ONE header (split/hidden Host, etc.) per probe
+  flag any mutation that yields a response a normal request can't</div>
+      <h3>Expected findings</h3>
+      <ul><li>A mutation produces a unique status/error → discrepancy located → choose the matching variant.</li></ul>
+      <h3>Troubleshooting</h3>
+      <ul><li>No unique responses → broaden mutations (whitespace, folding, duplicates) one at a time.</li></ul>
+    </div>
+
+    <div class="lab">
+      <div class="tagrow"><span>lab 6B</span><span>smuggling vs pipelining</span><span>~35 min</span></div>
+      <h3>Objective</h3>
+      <p>Build a case where pipelining mimics a smuggle, then prove which one you actually have.</p>
+      <div class="ascii">  observe: a "second response appended" on a reused connection
+  test:    smuggle a request for a path a NORMAL pipeline can't reach
+  verdict: distinct attacker-chosen response ─► real desync
+           same as a normal pipeline ─► pipelining, discard</div>
+      <h3>Expected findings</h3>
+      <ul><li>The distinct-response test cleanly separates a genuine desync from a benign pipeline.</li></ul>
+      <h3>Troubleshooting</h3>
+      <ul><li>Ambiguous → your confirmation request isn't distinctive enough; choose a path/method a normal connection cannot produce.</li></ul>
+    </div>
+  </section>
+
+  <!-- 09 CASE STUDY -->
+  <section class="block" id="case">
+    <p class="lbl"><b>block 09</b> · case study</p>
+    <h2>The CVEs that classic payloads would have missed</h2>
+    <p><strong>Method.</strong> The 2025 wave of disclosures was found by parser-discrepancy scanning, not by replaying CL.TE/TE.CL. By mutating one header at a time and watching for impossible responses, researchers surfaced root-cause discrepancies in stacks that classic payloads slid right past.</p>
+    <p><strong>The haul.</strong> Akamai <code>CVE-2025-32094</code> (OPTIONS + obsolete line folding); ASP.NET Kestrel <code>CVE-2025-55315</code> (chunk-extension parsing inconsistency); the Python <code>h11</code> library <code>CVE-2025-43859</code> (lenient line folding); plus edge cases quietly fixed across major providers after disclosure. None of these were "send the famous payload" bugs — they were discrepancies in under-exercised parsing paths.</p>
+    <p><strong>The discipline that mattered.</strong> Alongside discovery came rigorous false-positive control: HTTP Request Smuggler v3.0.1 specifically patched a CL.0 false positive caused by pipelining, and the community published guidance on telling the two apart. The lesson for your reports: a "Probable" you can't confirm with a distinct response is not a finding.</p>
+    <p><strong>Lessons.</strong> (1) Root-cause detection finds what payload lists can't, because it targets the <em>mechanism</em>. (2) Confirmation rigor is half the skill — pipelining will fool the impatient. (3) Automate the classification, then bring human judgement to confirmation and impact.</p>
+  </section>
+
+  <!-- 10 MCQ -->
+  <section class="block" id="mcq">
+    <p class="lbl"><b>block 10</b> · advanced questions</p>
+    <h2>Ten on detection &amp; methodology</h2>
+
+    <details class="mcq"><summary><span class="qn">Q1</span><span>What is "root-cause detection" as introduced in HTTP Request Smuggler v3?</span></summary>
+      <div class="opts"><span>A. Firing every known payload faster</span><span>B. Detecting the underlying parser discrepancy that causes desync, rather than testing specific payloads</span><span>C. Scanning only HTTP/2</span><span>D. A WAF feature</span></div>
+      <div class="ans"><b>B.</b> It surfaces the discrepancy that <em>causes</em> desync, so it's reliable across stacks and bypasses defences tuned to block classic payloads.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q2</span><span>Why is a "unique response to a mutated header" such a strong signal?</span></summary>
+      <div class="opts"><span>A. It's fast</span><span>B. A response a normal request can't produce means one hop processed the mutation and another didn't — a discrepancy</span><span>C. It proves SQLi</span><span>D. It's random</span></div>
+      <div class="ans"><b>B.</b> The impossibility under normal input is the point: only divergent parsing between two hops explains it.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q3</span><span>The most common false positive in modern desync hunting is:</span></summary>
+      <div class="opts"><span>A. Caching</span><span>B. HTTP pipelining mistaken for smuggling on a reused connection</span><span>C. TLS errors</span><span>D. DNS rebinding</span></div>
+      <div class="ans"><b>B.</b> Normal pipelining makes a second response look "appended." Without a distinct-response confirmation, it's easily mistaken for a desync.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q4</span><span>How do you distinguish real smuggling from pipelining?</span></summary>
+      <div class="opts"><span>A. Measure latency</span><span>B. Confirm with an attacker-chosen response (e.g. a path/method a normal pipelined connection cannot produce)</span><span>C. Count the bytes</span><span>D. You can't</span></div>
+      <div class="ans"><b>B.</b> A genuine desync lets you elicit a response a normal connection can't. If you can't, it's pipelining.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q5</span><span>Why is a timeout/delay treated as a hint rather than proof?</span></summary>
+      <div class="opts"><span>A. Timers are inaccurate by design</span><span>B. Latency from congestion, GC, or load is indistinguishable from a desync delay</span><span>C. Burp can't time requests</span><span>D. It only applies to H2</span></div>
+      <div class="ans"><b>B.</b> A delay is circumstantial. Confirm causally with a distinct response tied to your smuggle.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q6</span><span>During recon, which endpoints deserve special attention for CL.0/CSD?</span></summary>
+      <div class="opts"><span>A. Rich API routes</span><span>B. Static assets, redirects, and error paths that don't read the body</span><span>C. Only login pages</span><span>D. None</span></div>
+      <div class="ans"><b>B.</b> Body-ignoring endpoints are where CL.0 lives — and they're often skipped by testers fuzzing the "interesting" routes.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q7</span><span>Your scan is clean, but Varnish/Apache is in the path. What's the methodology fix?</span></summary>
+      <div class="opts"><span>A. Declare it secure</span><span>B. Enable pause-based / connection-state probing — static header tests miss timing-elicited CL.0</span><span>C. Switch to SQLi</span><span>D. Re-run the same scan</span></div>
+      <div class="ans"><b>B.</b> Those servers' read-timeout-then-reuse behaviour needs timing-based probes the static scan won't trigger.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q8</span><span>What does Turbo Intruder add that Repeater doesn't, for desync work?</span></summary>
+      <div class="opts"><span>A. A WAF</span><span>B. Precise request sequencing, single-connection control, last-byte sync, and scripted exploit delivery</span><span>C. DNS resolution</span><span>D. Nothing</span></div>
+      <div class="ans"><b>B.</b> Timing-sensitive confirmation and reliable exploitation need the precise control Turbo Intruder provides.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q9</span><span>Why did parser-discrepancy scanning find CVEs that classic payloads missed?</span></summary>
+      <div class="opts"><span>A. It sends more payloads</span><span>B. It targets under-exercised parsing paths where implementations disagree, not a fixed payload set</span><span>C. It only tests HTTP/3</span><span>D. It uses AI</span></div>
+      <div class="ans"><b>B.</b> Bugs like the Kestrel chunk-extension and h11 line-folding issues live in rarely-tested code paths a fixed payload list never probes.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q10</span><span>What's the responsible way to demonstrate a confirmed desync on a live program?</span></summary>
+      <div class="opts"><span>A. Capture as many real sessions as possible</span><span>B. Use a benign canary and a unique cache-buster; prove the mechanism without harming real users</span><span>C. Poison the homepage</span><span>D. Run it overnight</span></div>
+      <div class="ans"><b>B.</b> Demonstrate impact with controlled artefacts; capturing real users' data risks harm and usually exceeds authorisation.</div></details>
+  </section>
+
+  <!-- 11 RECAP -->
+  <section class="block" id="recap">
+    <p class="lbl"><b>block 11</b> · recap</p>
+    <h2>Carry these into Part 07</h2>
+    <div class="recap">
+      <div class="rc"><p class="n">01</p><p>Detection is measurement: probe for parser discrepancies, don't spray payloads.</p></div>
+      <div class="rc"><p class="n">02</p><p>A unique response to a mutated header is the root-cause signal v3 is built to find.</p></div>
+      <div class="rc"><p class="n">03</p><p>"Probable" ≠ "Confirmed." Confirm with a distinct, attacker-chosen response.</p></div>
+      <div class="rc"><p class="n">04</p><p>Pipelining is the great impostor — if it won't confirm, it's probably pipelining.</p></div>
+      <div class="rc"><p class="n">05</p><p>Timing finds; response-shape proves. Use Turbo Intruder for precision.</p></div>
+      <div class="rc"><p class="n">06</p><p>Automate classification; reserve human judgement for confirmation and impact.</p></div>
+    </div>
+  </section>
+
+  <nav class="pager">
+    <a href="part-5.html"><div class="dir">← prev</div><div class="ti">Part 05 · Infrastructure</div></a>
+    <a class="next" href="part-7.html"><div class="dir">next →</div><div class="ti">Part 07 · The expert mindset</div></a>
+  </nav>
+
+</div>
+</body>
+</html>

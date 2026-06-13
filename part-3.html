@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Part 03 · Client-side &amp; browser-powered desync — Desync Field Manual</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F4F6F2; --raised:#FFFFFF; --ink:#181B18; --ink-soft:#5C625A; --ink-faint:#8A8F88;
+  --line:#DCE0D8; --line-strong:#C4C9BF;
+  --fe:#0C7A84; --fe-soft:#DEEFEF; --fe-ink:#085059;
+  --be:#CB451B; --be-soft:#FAE6DE; --be-ink:#8A2C10;
+  --amber:#A86A08; --amber-soft:#F6ECD7;
+  --code-bg:#15181B; --code-ink:#E7E9E4; --code-faint:#7E867E;
+  --radius:14px; --radius-sm:9px;
+  --display:'Space Grotesk',ui-sans-serif,system-ui,sans-serif;
+  --body:ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,'SFMono-Regular',Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){
+:root{
+  --paper:#101315; --raised:#181B1E; --ink:#E9EBE6; --ink-soft:#9DA39B; --ink-faint:#6F756E;
+  --line:#262A2C; --line-strong:#343A3C;
+  --fe:#33BDC9; --fe-soft:#0E3331; --fe-ink:#7FE0E7;
+  --be:#FF7A4D; --be-soft:#3A1E13; --be-ink:#FFB494;
+  --amber:#E0A23A; --amber-soft:#322710;
+  --code-bg:#0B0E10; --code-ink:#E7E9E4; --code-faint:#6B736B;
+}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:920px;margin:0 auto;padding:0 24px}
+p{font-size:16px}
+em{font-style:italic}
+code{font-family:var(--mono);font-size:.86em;background:var(--raised);border:1px solid var(--line);padding:1px 5px;border-radius:4px}
+.pagebar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.pagebar .row{display:flex;align-items:center;justify-content:space-between;padding:14px 0}
+.mark{font-family:var(--mono);font-weight:700;font-size:13px;text-decoration:none;display:flex;align-items:center;gap:9px}
+.mark .dot{width:8px;height:8px;border-radius:50%;background:var(--be)}
+.mark b{color:var(--fe)}
+.crumb{font-family:var(--mono);font-size:12px;color:var(--ink-soft)}
+.navmini{display:flex;gap:8px}
+.navmini a{font-family:var(--mono);font-size:12px;text-decoration:none;padding:5px 11px;border:1px solid var(--line-strong);border-radius:7px;color:var(--ink-soft)}
+.navmini a:hover{border-color:var(--fe);color:var(--fe)}
+.rail{display:flex;gap:7px;overflow-x:auto;padding:11px 0;border-bottom:1px solid var(--line);scrollbar-width:thin}
+.rail a{flex:none;font-family:var(--mono);font-size:11px;text-decoration:none;color:var(--ink-soft);background:var(--raised);border:1px solid var(--line);padding:4px 10px;border-radius:999px;white-space:nowrap}
+.rail a:hover{border-color:var(--fe);color:var(--fe)}
+.phead{padding:52px 0 18px}
+.phead .pt{font-family:var(--mono);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--be);margin:0 0 14px}
+.phead h1{font-family:var(--display);font-weight:700;font-size:clamp(32px,5vw,52px);line-height:1.04;letter-spacing:-.02em;margin:0 0 18px}
+.phead .lede{font-size:18px;color:var(--ink-soft);max-width:64ch;margin:0}
+.block{padding:40px 0;border-top:1px solid var(--line)}
+.lbl{font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--ink-faint);margin:0 0 6px}
+.lbl b{color:var(--fe)}
+.block h2{font-family:var(--display);font-weight:500;font-size:25px;letter-spacing:-.01em;margin:0 0 18px}
+.block h3{font-family:var(--display);font-weight:500;font-size:17px;margin:26px 0 8px}
+.wire{margin:14px 0;background:var(--code-bg);border-radius:var(--radius);overflow:hidden;border:1px solid #000}
+.wire-head{display:flex;flex-wrap:wrap;gap:16px;align-items:center;padding:10px 16px;border-bottom:1px solid rgba(255,255,255,.08);font-family:var(--mono);font-size:11px;color:var(--code-faint)}
+.wire-head .k{display:inline-flex;align-items:center;gap:7px}
+.wire-head .sw{width:10px;height:10px;border-radius:2px}
+.wire pre{margin:0;padding:16px;font-family:var(--mono);font-size:12.5px;line-height:1.65;color:var(--code-ink);overflow-x:auto}
+.feCut{display:block;color:var(--code-faint);border-top:1px dashed var(--fe);margin:5px 0;padding-top:3px;font-size:11px}
+.beCut{display:block;color:var(--code-faint);border-top:1px dashed var(--be);margin:5px 0;padding-top:3px;font-size:11px}
+.smug{background:rgba(203,69,27,.24);color:#ffb79b;border-radius:3px;padding:0 2px}
+.lever{background:rgba(168,106,8,.28);color:#f2cf7e;border-radius:3px;padding:0 2px}
+.js{color:#9ad29a}
+.kg-root{display:inline-block;font-family:var(--mono);font-size:13px;background:var(--ink);color:var(--paper);padding:8px 14px;border-radius:8px;margin:0 0 16px}
+.kg{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.branch{border:1px solid var(--line);border-radius:var(--radius-sm);padding:14px 16px;background:var(--raised);border-left:3px solid var(--fe)}
+.branch.w{border-left-color:var(--be)}
+.branch h4{font-family:var(--display);font-weight:500;font-size:14px;margin:0 0 4px}
+.branch p{font-size:12.5px;color:var(--ink-soft);margin:0 0 9px}
+.leaves{display:flex;flex-wrap:wrap;gap:6px}
+.leaf{font-family:var(--mono);font-size:11.5px;background:var(--fe-soft);color:var(--fe-ink);padding:2px 8px;border-radius:5px}
+.branch.w .leaf{background:var(--be-soft);color:var(--be-ink)}
+.model{background:var(--fe-soft);border:1px solid var(--fe);border-radius:var(--radius);padding:20px 24px}
+.model .one{font-family:var(--display);font-size:18px;font-weight:500;color:var(--fe-ink);margin:0 0 12px}
+.model p{color:var(--ink);margin:0}
+.model .meta{font-size:14.5px;color:var(--ink-soft);margin-top:12px}
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:14px 0;align-items:stretch}
+.fstep{background:var(--raised);border:1px solid var(--line);padding:14px;position:relative}
+.fstep:first-child{border-radius:var(--radius) 0 0 var(--radius)}
+.fstep:last-child{border-radius:0 var(--radius) var(--radius) 0}
+.fstep .num{font-family:var(--mono);font-size:11px;color:var(--be);margin:0 0 6px}
+.fstep h4{font-family:var(--display);font-weight:500;font-size:14px;margin:0 0 5px}
+.fstep p{font-size:12.5px;color:var(--ink-soft);margin:0}
+.fstep:not(:last-child):after{content:"→";position:absolute;right:-9px;top:50%;transform:translateY(-50%);font-family:var(--mono);color:var(--ink-faint);background:var(--paper);z-index:2;padding:2px}
+.tech{border:1px solid var(--line);border-radius:var(--radius);padding:4px 22px 20px;margin:18px 0;background:var(--raised)}
+.tech-h{display:flex;align-items:center;gap:12px;margin:18px 0 2px;flex-wrap:wrap}
+.badge{font-family:var(--mono);font-weight:700;font-size:13px;padding:4px 10px;border-radius:7px;background:var(--ink);color:var(--paper)}
+.tech-h h3{margin:0;font-size:16px}
+.reads{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 4px}
+.read{border-radius:var(--radius-sm);padding:11px 14px;font-size:13.5px}
+.read.fe{background:var(--fe-soft);color:var(--fe-ink)}
+.read.be{background:var(--be-soft);color:var(--be-ink)}
+.read b{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.04em;margin-bottom:3px;opacity:.85}
+.when{font-size:14px;color:var(--ink-soft);margin:10px 0 0;padding-left:14px;border-left:2px solid var(--line-strong)}
+.when b{color:var(--ink)}
+.chk{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.q{display:grid;grid-template-columns:220px 1fr;gap:16px;border:1px solid var(--line);border-radius:var(--radius-sm);padding:13px 16px;background:var(--raised)}
+.q .ask{font-family:var(--mono);font-size:12.5px;color:var(--be-ink)}
+.q .ans{font-size:14.5px;color:var(--ink)}
+.tree{font-family:var(--mono);font-size:13px;background:var(--raised);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;line-height:1.9;overflow-x:auto}
+.tree .yes{color:var(--be-ink)}
+.tree .br{color:var(--ink-faint)}
+.tree .hit{background:var(--fe-soft);color:var(--fe-ink);padding:1px 6px;border-radius:4px}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13.5px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--mono);font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-faint);font-weight:500}
+td code{font-size:12px}
+tbody tr:hover{background:var(--raised)}
+.lab{border:1px dashed var(--line-strong);border-radius:var(--radius);padding:4px 22px 18px;background:var(--raised);margin:16px 0}
+.lab .tagrow{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 4px}
+.lab .tagrow span{font-family:var(--mono);font-size:11px;background:var(--amber-soft);color:var(--amber);padding:2px 8px;border-radius:5px}
+.ascii{font-family:var(--mono);font-size:12.5px;white-space:pre;background:var(--code-bg);color:var(--code-ink);padding:16px;border-radius:var(--radius-sm);overflow-x:auto;line-height:1.55}
+ol,ul{font-size:15px}
+ol li,ul li{margin:6px 0}
+.mcq{border:1px solid var(--line);border-radius:var(--radius-sm);margin:10px 0;background:var(--raised);overflow:hidden}
+.mcq summary{cursor:pointer;padding:14px 18px;font-size:15px;list-style:none;display:flex;gap:12px;align-items:flex-start}
+.mcq summary::-webkit-details-marker{display:none}
+.mcq summary .qn{font-family:var(--mono);font-size:12px;color:var(--be);flex:none;margin-top:2px}
+.mcq summary:hover{color:var(--fe)}
+.mcq[open] summary{border-bottom:1px solid var(--line);background:var(--paper)}
+.mcq .ans{padding:14px 18px 16px 42px;font-size:14.5px;color:var(--ink-soft)}
+.mcq .ans b{color:var(--fe)}
+.opts{padding:0 18px 8px 42px;font-family:var(--mono);font-size:13px;color:var(--ink-soft)}
+.opts span{display:block;margin:3px 0}
+.recap{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:8px}
+.rc{border:1px solid var(--line);border-left:3px solid var(--be);border-radius:0 var(--radius-sm) var(--radius-sm) 0;padding:14px 16px;background:var(--raised)}
+.rc .n{font-family:var(--mono);font-size:12px;color:var(--be);margin:0 0 5px}
+.rc p{font-size:14px;margin:0}
+.pager{display:flex;justify-content:space-between;gap:12px;margin:44px 0 60px;padding-top:24px;border-top:1px solid var(--line)}
+.pager a{flex:1;text-decoration:none;border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;transition:border-color .15s}
+.pager a:hover{border-color:var(--fe)}
+.pager .dir{font-family:var(--mono);font-size:11px;color:var(--ink-faint)}
+.pager .ti{font-family:var(--display);font-size:16px;font-weight:500;margin-top:3px}
+.pager .next{text-align:right}
+@media(max-width:740px){.kg,.recap,.reads{grid-template-columns:1fr}.flow{grid-template-columns:1fr}.fstep{border-radius:0!important}.fstep:first-child{border-radius:var(--radius) var(--radius) 0 0!important}.fstep:last-child{border-radius:0 0 var(--radius) var(--radius)!important}.fstep:not(:last-child):after{content:"↓";right:auto;left:50%;top:auto;bottom:-9px;transform:translateX(-50%)}.q{grid-template-columns:1fr;gap:6px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="pagebar">
+  <div class="wrap">
+    <div class="row">
+      <a class="mark" href="index.html"><span class="dot"></span><span><b>DESYNC</b> // MANUAL</span></a>
+      <span class="crumb">Part 03 / Client-side desync</span>
+      <div class="navmini"><a href="index.html">Home</a><a href="part-2.html">← Prev</a><a href="part-4.html">Next →</a></div>
+    </div>
+    <div class="rail">
+      <a href="#kg">01 · graph</a><a href="#model">02 · model</a><a href="#flow">03 · the attack</a><a href="#mech">04 · mechanism</a><a href="#pattern">05 · pattern</a><a href="#tree">06 · decision</a><a href="#matrix">07 · surface</a><a href="#lab">08 · labs</a><a href="#case">09 · case study</a><a href="#mcq">10 · questions</a><a href="#recap">11 · recap</a>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <header class="phead">
+    <p class="pt">Part 03 · Client-side &amp; browser-powered desync</p>
+    <h1>Bring your own victim</h1>
+    <p class="lede">Every attack so far needed you to sit between client and server. This chapter removes that requirement: the victim's <em>own browser</em> sends the malicious request. No proxy, no privileged position — just a malicious page and a server that miscounts a body a browser can legally send.</p>
+  </header>
+
+  <!-- 01 KG -->
+  <section class="block" id="kg">
+    <p class="lbl"><b>block 01</b> · knowledge graph</p>
+    <h2>The browser-powered family</h2>
+    <div class="kg-root">root: the victim's browser delivers the desync payload</div>
+    <div class="kg">
+      <div class="branch w"><h4>Client-side desync (CSD)</h4><p>Poison the victim's browser↔server connection pool.</p><div class="leaves"><span class="leaf">connection-pool poisoning</span><span class="leaf">→ XSS</span><span class="leaf">→ credential theft</span></div></div>
+      <div class="branch"><h4>The enabling server bug</h4><p>A CL.0 / H2.0 reachable by a plain browser request.</p><div class="leaves"><span class="leaf">CL.0</span><span class="leaf">H2.0</span><span class="leaf">body-ignoring endpoint</span></div></div>
+      <div class="branch w"><h4>Pause-based desync</h4><p>Byte-timing elicits CL.0-like behaviour where headers alone don't.</p><div class="leaves"><span class="leaf">Apache</span><span class="leaf">Varnish</span><span class="leaf">read-timeout reuse</span></div></div>
+    </div>
+    <p style="margin-top:14px">CSD is the headline: it turns a server-side miscount into an attack on <em>users</em>, and because connection pools are shared, it can even reach <strong>third-party</strong> sites behind the same front-end.</p>
+  </section>
+
+  <!-- 02 MODEL -->
+  <section class="block" id="model">
+    <p class="lbl"><b>block 02</b> · mental model</p>
+    <h2>Poison the pool, not the proxy</h2>
+    <div class="model">
+      <p class="one">If a browser can send a request whose body the server treats as a <em>second</em> request, the next thing that browser does on that connection is yours.</p>
+      <p>Browsers keep a pool of reusable connections to each origin. Normally that's a performance feature. But if a malicious page makes the browser send a <code>fetch()</code> with a body to a CL.0-style endpoint, the server answers the first request and leaves the body sitting on the socket as a smuggled prefix. When the browser reuses that same pooled connection for its <em>next</em> request — say, the victim navigating to the real site — that request inherits your prefix. You've smuggled without ever touching the wire.</p>
+      <p class="meta">The whole attack is reachable with spec-compliant requests a browser will happily make. No Burp-in-the-middle on the victim. That's why it's the most dangerous family: the attacker just needs the victim to load a page.</p>
+    </div>
+  </section>
+
+  <!-- 03 THE ATTACK -->
+  <section class="block" id="flow">
+    <p class="lbl"><b>block 03</b> · the attack, visualised</p>
+    <h2>Client-side desync, end to end</h2>
+    <div class="flow">
+      <div class="fstep"><p class="num">step 1</p><h4>Lure</h4><p>Victim loads attacker's page (or any page the attacker can script).</p></div>
+      <div class="fstep"><p class="num">step 2</p><h4>Poison</h4><p>Attacker JS sends a <code>fetch()</code> with a smuggled body to a CL.0 endpoint on the target.</p></div>
+      <div class="fstep"><p class="num">step 3</p><h4>Reuse</h4><p>The prefix waits on the browser's pooled connection to the target origin.</p></div>
+      <div class="fstep"><p class="num">step 4</p><h4>Capture</h4><p>The victim's next request to the target is prepended with the attacker's request → XSS / theft.</p></div>
+    </div>
+
+    <div class="tech" id="csd">
+      <div class="tech-h"><span class="badge">CSD probe</span><h3>The request the victim's browser sends</h3></div>
+      <div class="wire"><div class="wire-head"><span class="k"><span class="sw" style="background:var(--be)"></span>BE cut (ignores body)</span><span class="k"><span class="sw" style="background:#9ad29a"></span>sent by victim's browser</span></div>
+<pre><span class="js">// attacker page runs in the victim's browser</span>
+<span class="js">fetch('https://vulnerable-website.com/static/x', {</span>
+<span class="js">  method:'POST', mode:'no-cors', credentials:'include',</span>
+<span class="js">  body:</span> "GET /admin/delete?user=carlos HTTP/1.1\r\nFoo: x"
+<span class="js">})</span>
+
+  on the wire this becomes:
+POST /static/x HTTP/1.1
+Host: vulnerable-website.com
+Content-Length: 44
+<span class="beCut">— back-end: /static ignores the body → first request ends here —</span>
+<span class="smug">GET /admin/delete?user=carlos HTTP/1.1
+Foo: x</span>  ← waits on the pooled socket</pre></div>
+      <div class="reads">
+        <div class="read be"><b>back-end sees</b>A bodyless POST to a static path, answered — then a smuggled <code>GET /admin…</code> queued on the connection.</div>
+        <div class="read fe"><b>victim's browser</b>Reuses that pooled connection for its next request, which now starts with the attacker's smuggled line.</div>
+      </div>
+      <p class="when"><b>Works when</b> the endpoint is CL.0 (ignores the body) <em>and</em> the connection isn't isolated per-request <em>and</em> it's reachable cross-origin (a browser can send it). Impact is typically reflected XSS in the victim's authenticated session, request capture, or actions on their behalf.</p>
+    </div>
+
+    <div class="tech" id="pause">
+      <div class="tech-h"><span class="badge">Pause-based</span><h3>When headers alone won't desync — use timing</h3></div>
+      <div class="wire"><div class="wire-head"><span class="k"><span class="sw" style="background:var(--amber)"></span>byte-timing lever</span></div>
+<pre>POST /example HTTP/1.1
+Host: vulnerable-website.com
+Connection: keep-alive
+Content-Type: application/x-www-form-urlencoded
+Content-Length: 34
+        <span class="lever">‹‹ pause here — send headers, withhold the body ››</span>
+GET /hopefully404 HTTP/1.1
+Foo: x</pre></div>
+      <div class="reads">
+        <div class="read fe"><b>front-end</b>Forwards each byte immediately; doesn't time out before the back-end does.</div>
+        <div class="read be"><b>back-end</b>Times out waiting, responds anyway, but leaves the socket open → the delayed body becomes a new request.</div>
+      </div>
+      <p class="when"><b>Works when</b> the front-end streams bytes through and the back-end responds on read-timeout without closing. Documented against <strong>Apache and Varnish</strong>. It elicits CL.0-like behaviour on stacks that look secure to a normal probe, and can drive both server-side <em>and</em> client-side exploits.</p>
+    </div>
+  </section>
+
+  <!-- 04 MECHANISM -->
+  <section class="block" id="mech">
+    <p class="lbl"><b>block 04</b> · mechanism</p>
+    <h2>Why a browser is allowed to do this</h2>
+    <p>Three properties of normal web behaviour combine into the attack:</p>
+    <ul>
+      <li><strong>Browsers always send Content-Length</strong> on requests with a body, and reuse pooled connections per origin. Both are spec-compliant and unavoidable.</li>
+      <li><strong>The enabling bug is CL.0 / H2.0</strong> — a server that ignores the body on some endpoint. From Part 01/02 you already know where these live: static assets, redirects, header-only errors, and downgraded H2.0 routes.</li>
+      <li><strong>The connection isn't isolated</strong> — the server reuses the same socket for the browser's next request instead of closing it.</li>
+    </ul>
+    <p>Put together: a fully legal cross-origin <code>fetch()</code> poisons the browser's own connection, and the victim does the rest. No malicious network position is required — which is what makes CSD categorically different from server-side smuggling.</p>
+
+    <h3>Pause-based: three preconditions</h3>
+    <p>Pause-based desync is the technique for "secure-looking" targets. It requires: (1) the front-end forwards each byte immediately rather than buffering the whole request; (2) the front-end does <em>not</em> time out before the back-end; (3) the back-end leaves the connection open after a read timeout. When all three hold, withholding the body until the back-end gives up creates a CL.0 you couldn't reach with headers alone. PortSwigger found servers are more vulnerable when the front-end <em>generates</em> a response itself rather than passing the request through.</p>
+
+    <h3>Connection-locked? Then it's tunnelling, not CSD</h3>
+    <p>If the server closes or isolates the connection after each request, you can't poison the victim's <em>next</em> request — the same constraint as 1:1 in Part 02. The pivot is the same too: tunnelling and cache-based attacks, covered in Part 04.</p>
+  </section>
+
+  <!-- 05 PATTERN -->
+  <section class="block" id="pattern">
+    <p class="lbl"><b>block 05</b> · pattern recognition</p>
+    <h2>Spotting a browser-reachable desync</h2>
+    <div class="chk">
+      <div class="q"><div class="ask">A CL.0 endpoint a browser can reach</div><div class="ans">If a plain cross-origin <code>fetch()</code> with a body hits a body-ignoring path, you may have CSD, not just server-side CL.0. Check connection reuse.</div></div>
+      <div class="q"><div class="ask">Connection stays open after the response</div><div class="ans">Reusable pooled socket = the prefix survives to the next request. Connection close kills CSD (pivot to tunnelling).</div></div>
+      <div class="q"><div class="ask">Server looks secure to header probes but is Apache/Varnish</div><div class="ans">Try pause-based: withhold the body and let the back-end time out. It elicits CL.0 where headers don't.</div></div>
+      <div class="q"><div class="ask">A reflected sink (e.g. a redirect echoing input)</div><div class="ans">That's your XSS gadget to smuggle into the victim's session once the pool is poisoned.</div></div>
+      <div class="q"><div class="ask">Shared front-end / CDN in front of many sites</div><div class="ans">Pool poisoning can cross origins — the impact may extend to unrelated third-party sites on the same edge.</div></div>
+      <div class="q"><div class="ask">HTTP/2 downgrade present (Part 02)</div><div class="ans">H2.0 is browser-reachable by construction — a prime CSD enabler. Re-test the downgrade from a browser's perspective.</div></div>
+    </div>
+  </section>
+
+  <!-- 06 TREE -->
+  <section class="block" id="tree">
+    <p class="lbl"><b>block 06</b> · decision tree</p>
+    <h2>From "no proxy position" to impact</h2>
+    <div class="tree">
+<span class="br">│</span> can't sit between client and server (real-world attacker)
+<span class="br">├─</span> is there a browser-reachable CL.0 / H2.0 endpoint? <span class="yes">yes ─►</span> connection reused after response?
+<span class="br">│      ├─</span> <span class="yes">yes ─►</span> <span class="hit">client-side desync (CSD)</span> → find an XSS/redirect gadget
+<span class="br">│      └─</span> <span class="yes">no  ─►</span> connection-locked ─► <span class="hit">tunnelling / cache</span> (Part 04)
+<span class="br">│</span>
+<span class="br">├─</span> header probes find nothing, but it's Apache/Varnish? <span class="yes">yes ─►</span> <span class="hit">pause-based desync</span>
+<span class="br">│      └─</span> elicits CL.0 ─► back to the CSD branch above
+<span class="br">│</span>
+<span class="br">└─</span> shared CDN front-end? ─► assess <span class="hit">cross-origin / third-party</span> blast radius
+    </div>
+  </section>
+
+  <!-- 07 MATRIX -->
+  <section class="block" id="matrix">
+    <p class="lbl"><b>block 07</b> · attack-surface matrix</p>
+    <h2>Symptom → suspect → next move</h2>
+    <table>
+      <thead><tr><th>Observed</th><th>Likely cause</th><th>Suspect</th><th>Next test</th></tr></thead>
+      <tbody>
+        <tr><td>Cross-origin <code>fetch()</code> + body → next request 404s</td><td>Smuggled prefix poisoned the pool</td><td>CSD</td><td>Swap the prefix for an XSS gadget</td></tr>
+        <tr><td>Server closes connection after response</td><td>Connection isolation</td><td>—</td><td>CSD blocked → tunnelling (Part 04)</td></tr>
+        <tr><td>No desync via headers; Apache/Varnish</td><td>Header-only probe insufficient</td><td>Pause-based</td><td>Withhold body, await back-end timeout</td></tr>
+        <tr><td>Redirect reflects input in Location</td><td>Reflected sink</td><td>CSD → XSS</td><td>Smuggle the reflective request</td></tr>
+        <tr><td>Same edge fronts many domains</td><td>Shared connection pool</td><td>Cross-origin CSD</td><td>Measure third-party reach (authorised scope only)</td></tr>
+        <tr><td>H2.0 confirmed in Part 02</td><td>Browser-reachable CL.0</td><td>CSD</td><td>Re-deliver via browser <code>fetch()</code></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 08 LABS -->
+  <section class="block" id="lab">
+    <p class="lbl"><b>block 08</b> · hypothetical labs</p>
+    <h2>Two builds, browser in the loop</h2>
+    <div class="lab">
+      <div class="tagrow"><span>lab 3A</span><span>CSD → XSS</span><span>~45 min</span></div>
+      <h3>Objective</h3>
+      <p>Use a CL.0 endpoint to poison your own browser's connection pool and land a reflected XSS in a "victim" session — no proxy in the victim's path.</p>
+      <div class="ascii">  attacker page ──fetch(body=smuggled GET)──►  [ target, CL.0 endpoint ]
+        prefix waits on pooled socket
+        victim's next nav  ──►  prepended with attacker's request  ──►  XSS</div>
+      <h3>Expected findings</h3>
+      <ul><li>A <code>fetch()</code> with a smuggled body succeeds (no-cors), then your next same-origin request returns the smuggled route's response.</li><li>Swapping in a request that hits a reflected sink executes script in the session context.</li></ul>
+      <h3>Burp / browser workflow</h3>
+      <ol><li>Confirm the CL.0 server-side first (Part 01 lab 1B).</li><li>Host a page that issues the cross-origin <code>fetch()</code> with the smuggled body.</li><li>Trigger a follow-up navigation; observe the poisoned response. Use Burp only to verify wire bytes, not to deliver.</li></ol>
+      <h3>Troubleshooting</h3>
+      <ul><li>No poisoning → connection closed after response; the endpoint isn't CSD-able. Try another route or pause-based.</li><li>CORS error blocks you → use <code>mode:'no-cors'</code>; you don't need to read the response, only to send it.</li></ul>
+    </div>
+
+    <div class="lab">
+      <div class="tagrow"><span>lab 3B</span><span>pause-based</span><span>~40 min</span></div>
+      <h3>Objective</h3>
+      <p>Defeat a "secure-looking" Apache/Varnish-style front-end by withholding the body until the back-end times out, eliciting a CL.0.</p>
+      <div class="ascii">  send headers ─► front-end streams them through immediately
+  withhold body ─► back-end read-timeout ─► responds, keeps socket open
+  send body now ─► becomes the next request → CL.0 desync</div>
+      <h3>Expected findings</h3>
+      <ul><li>A normal header probe shows nothing.</li><li>Pausing before the body, then releasing it after the back-end's timeout, produces a smuggled prefix (e.g. a 404 from <code>GET /hopefully404</code>).</li></ul>
+      <h3>Burp workflow</h3>
+      <ol><li>Use Turbo Intruder (or Repeater's send-timing control) to send headers, pause, then send the body.</li><li>Tune the pause to land just after the back-end's read timeout but before the front-end's.</li></ol>
+      <h3>Troubleshooting</h3>
+      <ul><li>Front-end times out first → no window; pick a target where the back-end times out sooner.</li><li>Back-end closes the socket → precondition fails; pause-based won't apply here.</li></ul>
+    </div>
+  </section>
+
+  <!-- 09 CASE STUDY -->
+  <section class="block" id="case">
+    <p class="lbl"><b>block 09</b> · case study</p>
+    <h2>When the victim never visited the target</h2>
+    <p><strong>Architecture.</strong> Shared front-ends — CDNs and edge proxies fronting many origins, with browsers maintaining reusable connection pools to each. The enabling server bug is a CL.0 / H2.0 reachable by an ordinary browser request.</p>
+    <p><strong>Vulnerability.</strong> PortSwigger's <em>Browser-Powered Desync Attacks</em> introduced client-side desync as a class that poisons the browser's connection pool, with vulnerable systems ranging from major CDNs down to web VPNs. The same research introduced pause-based desync against Apache and Varnish — a timing technique that elicits CL.0 where header tricks fail. In the 2025 endgame, an H2.0 desync on a Cloudflare-fronted Heroku app let an attacker poison a JavaScript file and take persistent control — and crucially, the hijacked users weren't visiting the target at all; the shared front-end was compromising unrelated third-party sites, including banks.</p>
+    <p><strong>Discovery.</strong> The original CL.0 was found <em>by accident</em> on a request the back-end didn't expect to carry a body; a crude scan for CL.0/H2.0 then revealed it across many sites, including <code>amazon.com</code>'s <code>/b/</code>. The lesson: once you have a class definition, automate the search and the scale appears.</p>
+    <p><strong>Impact.</strong> XSS in authenticated sessions, credential theft, persistent site takeover via poisoned static assets, and — through shared pools — cross-origin compromise of bystander sites that share the front-end.</p>
+    <p><strong>Lessons.</strong> (1) A server-side miscount becomes a <em>user</em> attack the moment a browser can trigger it. (2) Connection isolation is the single most effective mitigation — close the socket and CSD dies. (3) Shared edges turn one origin's bug into everyone's problem; scope and impact assessment must consider third parties.</p>
+  </section>
+
+  <!-- 10 MCQ -->
+  <section class="block" id="mcq">
+    <p class="lbl"><b>block 10</b> · advanced questions</p>
+    <h2>Ten on browser-powered desync</h2>
+
+    <details class="mcq"><summary><span class="qn">Q1</span><span>What fundamentally distinguishes client-side desync from server-side request smuggling?</span></summary>
+      <div class="opts"><span>A. It uses HTTP/3</span><span>B. The victim's own browser delivers the payload — no privileged network position needed</span><span>C. It needs a malicious proxy</span><span>D. It only works on localhost</span></div>
+      <div class="ans"><b>B.</b> CSD removes the man-in-the-middle requirement. A malicious page makes the victim's browser send the request, poisoning that browser's own connection pool.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q2</span><span>Which server-side bug typically enables CSD?</span></summary>
+      <div class="opts"><span>A. TE.TE</span><span>B. A CL.0 / H2.0 endpoint that ignores a body a browser can legally send</span><span>C. SQL injection</span><span>D. Open redirect only</span></div>
+      <div class="ans"><b>B.</b> CSD is CL.0 reached from a browser. The server must ignore the body on some endpoint, and a browser must be able to reach it with a plain request.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q3</span><span>Why is connection reuse essential for CSD specifically?</span></summary>
+      <div class="opts"><span>A. Speed</span><span>B. The smuggled prefix must survive on the pooled socket so the browser's next request inherits it</span><span>C. To bypass CORS</span><span>D. It isn't essential</span></div>
+      <div class="ans"><b>B.</b> If the server closes/isolates the connection after responding, the prefix is discarded and the victim's next request is clean. Reuse is what lets the poison land.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q4</span><span>Why use <code>mode:'no-cors'</code> on the malicious fetch?</span></summary>
+      <div class="opts"><span>A. To read the response</span><span>B. You only need to SEND the poisoning request; you don't need to read its response, so CORS doesn't block the send</span><span>C. To enable cookies</span><span>D. It's required by HTTP/2</span></div>
+      <div class="ans"><b>B.</b> The attack doesn't depend on reading the response — only on the request reaching the server and poisoning the pool. <code>no-cors</code> sidesteps the read restriction.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q5</span><span>A target shows no desync under header probes but runs Apache. What should you try?</span></summary>
+      <div class="opts"><span>A. Give up</span><span>B. Pause-based desync — withhold the body until the back-end times out</span><span>C. Only TE.CL</span><span>D. HTTP/3 only</span></div>
+      <div class="ans"><b>B.</b> Pause-based timing elicits CL.0-like behaviour on Apache/Varnish where static header tricks fail, by exploiting read-timeout-then-keep-open behaviour.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q6</span><span>What are the three preconditions for pause-based desync?</span></summary>
+      <div class="opts"><span>A. HTTP/3, TLS 1.3, a CDN</span><span>B. FE forwards bytes immediately; FE doesn't time out before BE; BE keeps the socket open after a read timeout</span><span>C. A cache, a WAF, a proxy</span><span>D. Cookies, CORS, a redirect</span></div>
+      <div class="ans"><b>B.</b> All three must hold. If the FE buffers the full request, times out first, or the BE closes the socket, the timing window collapses.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q7</span><span>Why can client-side desync sometimes compromise third-party sites the victim never visited?</span></summary>
+      <div class="opts"><span>A. DNS poisoning</span><span>B. Shared front-end connection pools mean a poisoned edge connection can affect requests to other origins behind the same edge</span><span>C. Browser bugs</span><span>D. It can't</span></div>
+      <div class="ans"><b>B.</b> When many sites sit behind one front-end with shared pooling, poisoning a connection at the edge can bleed into traffic for unrelated origins — as seen in the Cloudflare-fronted Heroku case.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q8</span><span>The connection is closed after each response. What does that mean for your CSD plan?</span></summary>
+      <div class="opts"><span>A. CSD is easier</span><span>B. CSD is dead here; pivot to tunnelling / cache-based attacks</span><span>C. Use HTTP/1.0</span><span>D. Nothing changes</span></div>
+      <div class="ans"><b>B.</b> No reuse, no pool poisoning. The same constraint as 1:1 connections in Part 02 — your remaining angle is tunnelling and cache poisoning (Part 04).</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q9</span><span>What turns a poisoned pool into actual XSS?</span></summary>
+      <div class="opts"><span>A. Any 404</span><span>B. A smuggled request that hits a reflective sink (e.g. a redirect echoing input) executing in the victim's session</span><span>C. A cache hit</span><span>D. A timing delay</span></div>
+      <div class="ans"><b>B.</b> The prefix is just a request; impact comes from what you point it at. A reflected sink under the victim's credentials yields session XSS.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q10</span><span>The original CL.0 was discovered by accident. What's the generalisable lesson?</span></summary>
+      <div class="opts"><span>A. Luck is the only method</span><span>B. Once a behaviour is named as a class, automating the search reveals its true scale</span><span>C. Manual testing is pointless</span><span>D. CL.0 is rare</span></div>
+      <div class="ans"><b>B.</b> A single accidental finding became a crude scan check that flagged numerous sites including amazon.com. Classify, then automate — that's how scale appears.</div></details>
+  </section>
+
+  <!-- 11 RECAP -->
+  <section class="block" id="recap">
+    <p class="lbl"><b>block 11</b> · recap</p>
+    <h2>Carry these into Part 04</h2>
+    <div class="recap">
+      <div class="rc"><p class="n">01</p><p>CSD needs no proxy position — the victim's browser sends the payload and poisons its own pool.</p></div>
+      <div class="rc"><p class="n">02</p><p>The enabler is a browser-reachable CL.0 / H2.0. You already know where those live.</p></div>
+      <div class="rc"><p class="n">03</p><p>Connection reuse is mandatory. Close the socket and CSD dies — that's also the fix.</p></div>
+      <div class="rc"><p class="n">04</p><p>Pause-based timing elicits CL.0 on "secure-looking" Apache/Varnish where headers fail.</p></div>
+      <div class="rc"><p class="n">05</p><p>Shared edges leak across origins — assess third-party blast radius (within authorised scope).</p></div>
+      <div class="rc"><p class="n">06</p><p>Connection-locked? The angle becomes tunnelling and cache poisoning — Part 04.</p></div>
+    </div>
+  </section>
+
+  <nav class="pager">
+    <a href="part-2.html"><div class="dir">← prev</div><div class="ti">Part 02 · HTTP/2 &amp; translation</div></a>
+    <a class="next" href="part-4.html"><div class="dir">next →</div><div class="ti">Part 04 · Impact chains</div></a>
+  </nav>
+
+</div>
+</body>
+</html>

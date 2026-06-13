@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Part 05 · Infrastructure &amp; architecture — Desync Field Manual</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F4F6F2; --raised:#FFFFFF; --ink:#181B18; --ink-soft:#5C625A; --ink-faint:#8A8F88;
+  --line:#DCE0D8; --line-strong:#C4C9BF;
+  --fe:#0C7A84; --fe-soft:#DEEFEF; --fe-ink:#085059;
+  --be:#CB451B; --be-soft:#FAE6DE; --be-ink:#8A2C10;
+  --amber:#A86A08; --amber-soft:#F6ECD7;
+  --code-bg:#15181B; --code-ink:#E7E9E4; --code-faint:#7E867E;
+  --radius:14px; --radius-sm:9px;
+  --display:'Space Grotesk',ui-sans-serif,system-ui,sans-serif;
+  --body:ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,'SFMono-Regular',Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){
+:root{
+  --paper:#101315; --raised:#181B1E; --ink:#E9EBE6; --ink-soft:#9DA39B; --ink-faint:#6F756E;
+  --line:#262A2C; --line-strong:#343A3C;
+  --fe:#33BDC9; --fe-soft:#0E3331; --fe-ink:#7FE0E7;
+  --be:#FF7A4D; --be-soft:#3A1E13; --be-ink:#FFB494;
+  --amber:#E0A23A; --amber-soft:#322710;
+  --code-bg:#0B0E10; --code-ink:#E7E9E4; --code-faint:#6B736B;
+}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:920px;margin:0 auto;padding:0 24px}
+p{font-size:16px}
+em{font-style:italic}
+code{font-family:var(--mono);font-size:.86em;background:var(--raised);border:1px solid var(--line);padding:1px 5px;border-radius:4px}
+.pagebar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.pagebar .row{display:flex;align-items:center;justify-content:space-between;padding:14px 0}
+.mark{font-family:var(--mono);font-weight:700;font-size:13px;text-decoration:none;display:flex;align-items:center;gap:9px}
+.mark .dot{width:8px;height:8px;border-radius:50%;background:var(--be)}
+.mark b{color:var(--fe)}
+.crumb{font-family:var(--mono);font-size:12px;color:var(--ink-soft)}
+.navmini{display:flex;gap:8px}
+.navmini a{font-family:var(--mono);font-size:12px;text-decoration:none;padding:5px 11px;border:1px solid var(--line-strong);border-radius:7px;color:var(--ink-soft)}
+.navmini a:hover{border-color:var(--fe);color:var(--fe)}
+.rail{display:flex;gap:7px;overflow-x:auto;padding:11px 0;border-bottom:1px solid var(--line);scrollbar-width:thin}
+.rail a{flex:none;font-family:var(--mono);font-size:11px;text-decoration:none;color:var(--ink-soft);background:var(--raised);border:1px solid var(--line);padding:4px 10px;border-radius:999px;white-space:nowrap}
+.rail a:hover{border-color:var(--fe);color:var(--fe)}
+.phead{padding:52px 0 18px}
+.phead .pt{font-family:var(--mono);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--be);margin:0 0 14px}
+.phead h1{font-family:var(--display);font-weight:700;font-size:clamp(32px,5vw,52px);line-height:1.04;letter-spacing:-.02em;margin:0 0 18px}
+.phead .lede{font-size:18px;color:var(--ink-soft);max-width:64ch;margin:0}
+.block{padding:40px 0;border-top:1px solid var(--line)}
+.lbl{font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--ink-faint);margin:0 0 6px}
+.lbl b{color:var(--fe)}
+.block h2{font-family:var(--display);font-weight:500;font-size:25px;letter-spacing:-.01em;margin:0 0 18px}
+.block h3{font-family:var(--display);font-weight:500;font-size:17px;margin:26px 0 8px}
+.kg-root{display:inline-block;font-family:var(--mono);font-size:13px;background:var(--ink);color:var(--paper);padding:8px 14px;border-radius:8px;margin:0 0 16px}
+.kg{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.branch{border:1px solid var(--line);border-radius:var(--radius-sm);padding:14px 16px;background:var(--raised);border-left:3px solid var(--fe)}
+.branch.w{border-left-color:var(--be)}
+.branch h4{font-family:var(--display);font-weight:500;font-size:14px;margin:0 0 4px}
+.branch p{font-size:12.5px;color:var(--ink-soft);margin:0 0 9px}
+.leaves{display:flex;flex-wrap:wrap;gap:6px}
+.leaf{font-family:var(--mono);font-size:11.5px;background:var(--fe-soft);color:var(--fe-ink);padding:2px 8px;border-radius:5px}
+.branch.w .leaf{background:var(--be-soft);color:var(--be-ink)}
+.model{background:var(--fe-soft);border:1px solid var(--fe);border-radius:var(--radius);padding:20px 24px}
+.model .one{font-family:var(--display);font-size:18px;font-weight:500;color:var(--fe-ink);margin:0 0 12px}
+.model p{color:var(--ink);margin:0}
+.model .meta{font-size:14.5px;color:var(--ink-soft);margin-top:12px}
+.tech{border:1px solid var(--line);border-radius:var(--radius);padding:4px 22px 20px;margin:18px 0;background:var(--raised)}
+.tech-h{display:flex;align-items:center;gap:12px;margin:18px 0 2px;flex-wrap:wrap}
+.badge{font-family:var(--mono);font-weight:700;font-size:13px;padding:4px 10px;border-radius:7px;background:var(--ink);color:var(--paper)}
+.tech-h h3{margin:0;font-size:16px}
+.when{font-size:14px;color:var(--ink-soft);margin:10px 0 0;padding-left:14px;border-left:2px solid var(--line-strong)}
+.when b{color:var(--ink)}
+.chk{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.q{display:grid;grid-template-columns:210px 1fr;gap:16px;border:1px solid var(--line);border-radius:var(--radius-sm);padding:13px 16px;background:var(--raised)}
+.q .ask{font-family:var(--mono);font-size:12.5px;color:var(--be-ink)}
+.q .ans{font-size:14.5px;color:var(--ink)}
+.tree{font-family:var(--mono);font-size:13px;background:var(--raised);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;line-height:1.9;overflow-x:auto}
+.tree .yes{color:var(--be-ink)}
+.tree .br{color:var(--ink-faint)}
+.tree .hit{background:var(--fe-soft);color:var(--fe-ink);padding:1px 6px;border-radius:4px}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13.5px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--mono);font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-faint);font-weight:500}
+td code{font-size:12px}
+tbody tr:hover{background:var(--raised)}
+.lab{border:1px dashed var(--line-strong);border-radius:var(--radius);padding:4px 22px 18px;background:var(--raised);margin:16px 0}
+.lab .tagrow{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 4px}
+.lab .tagrow span{font-family:var(--mono);font-size:11px;background:var(--amber-soft);color:var(--amber);padding:2px 8px;border-radius:5px}
+.ascii{font-family:var(--mono);font-size:12.5px;white-space:pre;background:var(--code-bg);color:var(--code-ink);padding:16px;border-radius:var(--radius-sm);overflow-x:auto;line-height:1.6}
+.ascii .lyr{color:#8fe3ea}
+.ascii .clue{color:#f2cf7e}
+ol,ul{font-size:15px}
+ol li,ul li{margin:6px 0}
+.mcq{border:1px solid var(--line);border-radius:var(--radius-sm);margin:10px 0;background:var(--raised);overflow:hidden}
+.mcq summary{cursor:pointer;padding:14px 18px;font-size:15px;list-style:none;display:flex;gap:12px;align-items:flex-start}
+.mcq summary::-webkit-details-marker{display:none}
+.mcq summary .qn{font-family:var(--mono);font-size:12px;color:var(--be);flex:none;margin-top:2px}
+.mcq summary:hover{color:var(--fe)}
+.mcq[open] summary{border-bottom:1px solid var(--line);background:var(--paper)}
+.mcq .ans{padding:14px 18px 16px 42px;font-size:14.5px;color:var(--ink-soft)}
+.mcq .ans b{color:var(--fe)}
+.opts{padding:0 18px 8px 42px;font-family:var(--mono);font-size:13px;color:var(--ink-soft)}
+.opts span{display:block;margin:3px 0}
+.recap{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:8px}
+.rc{border:1px solid var(--line);border-left:3px solid var(--be);border-radius:0 var(--radius-sm) var(--radius-sm) 0;padding:14px 16px;background:var(--raised)}
+.rc .n{font-family:var(--mono);font-size:12px;color:var(--be);margin:0 0 5px}
+.rc p{font-size:14px;margin:0}
+.pager{display:flex;justify-content:space-between;gap:12px;margin:44px 0 60px;padding-top:24px;border-top:1px solid var(--line)}
+.pager a{flex:1;text-decoration:none;border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;transition:border-color .15s}
+.pager a:hover{border-color:var(--fe)}
+.pager .dir{font-family:var(--mono);font-size:11px;color:var(--ink-faint)}
+.pager .ti{font-family:var(--display);font-size:16px;font-weight:500;margin-top:3px}
+.pager .next{text-align:right}
+@media(max-width:740px){.kg,.recap{grid-template-columns:1fr}.q{grid-template-columns:1fr;gap:6px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="pagebar">
+  <div class="wrap">
+    <div class="row">
+      <a class="mark" href="index.html"><span class="dot"></span><span><b>DESYNC</b> // MANUAL</span></a>
+      <span class="crumb">Part 05 / Infrastructure</span>
+      <div class="navmini"><a href="index.html">Home</a><a href="part-4.html">← Prev</a><a href="part-6.html">Next →</a></div>
+    </div>
+    <div class="rail">
+      <a href="#kg">01 · graph</a><a href="#model">02 · model</a><a href="#flow">03 · the chain</a><a href="#mech">04 · vendors</a><a href="#pattern">05 · fingerprint</a><a href="#tree">06 · decision</a><a href="#matrix">07 · surface</a><a href="#lab">08 · labs</a><a href="#case">09 · case study</a><a href="#mcq">10 · questions</a><a href="#recap">11 · recap</a>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <header class="phead">
+    <p class="pt">Part 05 · Infrastructure &amp; architecture</p>
+    <h1>Find the two hops that disagree</h1>
+    <p class="lede">Pingora proved it: the same code is safe in one deployment and exploitable in another. Desync isn't a property of a server — it's a property of a <em>chain</em>. This chapter teaches you to infer the hidden infrastructure, name the vendors, and predict exactly where two parsers will fall out of step.</p>
+  </header>
+
+  <!-- 01 KG -->
+  <section class="block" id="kg">
+    <p class="lbl"><b>block 01</b> · knowledge graph</p>
+    <h2>The layers and the suspects</h2>
+    <div class="kg-root">root: every hop is a parser with its own quirks</div>
+    <div class="kg">
+      <div class="branch"><h4>Edge / CDN</h4><p>Terminates the client, often downgrades H2→H1.</p><div class="leaves"><span class="leaf">Akamai</span><span class="leaf">Cloudflare/Pingora</span><span class="leaf">Fastly</span><span class="leaf">Netlify</span></div></div>
+      <div class="branch"><h4>WAF</h4><p>Inspects requests — and can be tunnelled under.</p><div class="leaves"><span class="leaf">Imperva</span><span class="leaf">cloud WAFs</span></div></div>
+      <div class="branch"><h4>Load balancer</h4><p>Frequent H2→H1 translation point.</p><div class="leaves"><span class="leaf">AWS ALB</span><span class="leaf">HAProxy</span></div></div>
+      <div class="branch w"><h4>Reverse proxy</h4><p>The most common front-end parser.</p><div class="leaves"><span class="leaf">NGINX</span><span class="leaf">Apache</span><span class="leaf">IIS</span></div></div>
+      <div class="branch w"><h4>API gateway / mesh</h4><p>Re-serialises requests — new discrepancies.</p><div class="leaves"><span class="leaf">Envoy</span><span class="leaf">Kong</span><span class="leaf">API Gateway</span></div></div>
+      <div class="branch w"><h4>Origin</h4><p>App server with its own framing rules.</p><div class="leaves"><span class="leaf">Node</span><span class="leaf">app frameworks</span></div></div>
+    </div>
+  </section>
+
+  <!-- 02 MODEL -->
+  <section class="block" id="model">
+    <p class="lbl"><b>block 02</b> · mental model</p>
+    <h2>Map the chain before you fuzz it</h2>
+    <div class="model">
+      <p class="one">You're not attacking a server. You're looking for the one boundary in a chain where the upstream parser and the downstream parser disagree.</p>
+      <p>Every request crosses several independently-built parsers. Each adds a chance for a discrepancy — but only <em>adjacent</em> pairs that share a reused connection matter. Architecture recognition is therefore the core skill: infer how many hops there are, which vendors, where protocol translation happens, and which boundaries reuse connections. Once you can draw the chain, the likely desync variant almost names itself.</p>
+      <p class="meta">This is why "I scanned the origin and it's fine" misses bugs: the desync may live two hops up, between the CDN and the WAF, on a connection you never see directly.</p>
+    </div>
+  </section>
+
+  <!-- 03 THE CHAIN -->
+  <section class="block" id="flow">
+    <p class="lbl"><b>block 03</b> · architecture recognition</p>
+    <h2>Inferring the hidden chain</h2>
+    <p>A typical enterprise path, with the clues each layer leaves. <span class="ascii" style="display:inline;padding:1px 5px"><span class="lyr">teal</span></span> = the layer, <span class="ascii" style="display:inline;padding:1px 5px"><span class="clue">amber</span></span> = the tell.</p>
+    <div class="ascii"><span class="lyr">BROWSER</span>
+   │
+   ▼
+<span class="lyr">CDN / EDGE</span>          clues: <span class="clue">CF-Ray, Server: cloudflare</span> · <span class="clue">X-Akamai-*, Server: AkamaiGHost</span>
+   │                        <span class="clue">X-Served-By/X-Cache (Fastly/Varnish)</span> · <span class="clue">Netlify header</span>
+   ▼
+<span class="lyr">WAF</span>                 clues: <span class="clue">block pages, 403 on payloads</span>, <span class="clue">Imperva/Incapsula cookies</span>
+   │
+   ▼
+<span class="lyr">LOAD BALANCER</span>       clues: <span class="clue">AWSALB cookie, Server: awselb</span> · <span class="clue">HAProxy timing/errors</span>
+   │                        <span class="clue">H2 advertised here, H1 below ─► downgrade point</span>
+   ▼
+<span class="lyr">API GATEWAY / MESH</span>  clues: <span class="clue">Via: envoy, x-envoy-*</span> · <span class="clue">gateway-specific headers</span>
+   │                        <span class="clue">request re-serialised ─► fresh discrepancies</span>
+   ▼
+<span class="lyr">ORIGIN</span>              clues: <span class="clue">Server: nginx/Apache/IIS</span> · <span class="clue">framework error pages</span>
+</div>
+
+    <div class="tech">
+      <div class="tech-h"><span class="badge">Three lenses</span><h3>How to read each layer</h3></div>
+      <ul>
+        <li><strong>Headers</strong> — <code>Server</code>, <code>Via</code>, <code>X-Cache</code>, <code>X-Served-By</code>, <code>CF-Ray</code>, <code>X-Amz-*</code>, set-cookie names (<code>AWSALB</code>, <code>incap_ses</code>). The most direct fingerprint, though edges often strip or rewrite them.</li>
+        <li><strong>Timing</strong> — distinct latency bands hint at extra hops; a sudden delay on a smuggle probe localises a buffering vs streaming boundary (key for pause-based).</li>
+        <li><strong>Errors &amp; protocol</strong> — vendor-specific 400/403/502 pages, how malformed chunked or oversized headers are rejected, and whether H2 is advertised at the edge but H1 leaks below (the downgrade tell from Part 02).</li>
+      </ul>
+      <p class="when"><b>Goal:</b> turn an opaque hostname into a drawn chain of 3–6 boxes with vendors attached. That drawing is your test plan.</p>
+    </div>
+  </section>
+
+  <!-- 04 VENDORS -->
+  <section class="block" id="mech">
+    <p class="lbl"><b>block 04</b> · why each vendor disagrees</p>
+    <h2>The architectural root cause, per layer</h2>
+    <table>
+      <thead><tr><th>Vendor</th><th>Role</th><th>Why it desyncs (architecturally)</th><th>Anchor</th></tr></thead>
+      <tbody>
+        <tr><td>Akamai (Ghost)</td><td>Edge</td><td>Inconsistent handling of <code>Expect: 100-continue</code> + obsolete line folding vs origin</td><td>CVE-2025-32094</td></tr>
+        <tr><td>Cloudflare / Pingora</td><td>Edge proxy / cache</td><td>Cached response served without draining the H1 body before connection reuse</td><td>CVE-2025-4366</td></tr>
+        <tr><td>Pingora (standalone)</td><td>Ingress proxy</td><td>HTTP/1.0 bodies + multiple <code>Transfer-Encoding</code> framing vs backend</td><td>CVE-2026-2835</td></tr>
+        <tr><td>AWS ALB</td><td>Load balancer</td><td>Forced H2→H1 downgrade (can't be disabled) passing TE / injecting headers</td><td>H2.TE</td></tr>
+        <tr><td>NGINX</td><td>Reverse proxy</td><td>Config-dependent CL/TE and header normalisation differences vs backend</td><td>config-specific</td></tr>
+        <tr><td>Apache</td><td>Reverse proxy</td><td>Responds on read-timeout while keeping the socket open</td><td>pause-based</td></tr>
+        <tr><td>Varnish (Fastly)</td><td>Cache</td><td>Same read-timeout-then-reuse window as Apache</td><td>pause-based</td></tr>
+        <tr><td>Envoy</td><td>Mesh / gateway</td><td>H2/H1 translation and re-serialisation at the sidecar boundary</td><td>translation</td></tr>
+        <tr><td>HAProxy</td><td>Load balancer</td><td>Historically strict, but chunked/TE edge cases vs lenient backends</td><td>config-specific</td></tr>
+        <tr><td>IIS</td><td>Origin</td><td>Distinct header / chunked parsing vs an upstream proxy</td><td>parser-specific</td></tr>
+        <tr><td>API gateways</td><td>Gateway</td><td>Normalise + re-emit requests, creating a new parser pair to disagree</td><td>re-serialisation</td></tr>
+      </tbody>
+    </table>
+    <p>Notice the recurring themes rather than memorising rows: <strong>translation</strong> (H2→H1, re-serialisation), <strong>body-drain</strong> (reuse a connection without consuming the body), <strong>timing</strong> (respond but keep the socket), and <strong>lenient-vs-strict</strong> header handling. Every vendor bug is one of these four wearing a brand name.</p>
+  </section>
+
+  <!-- 05 PATTERN -->
+  <section class="block" id="pattern">
+    <p class="lbl"><b>block 05</b> · fingerprinting checklist</p>
+    <h2>What the headers and behaviour reveal</h2>
+    <div class="chk">
+      <div class="q"><div class="ask"><code>CF-Ray</code> / <code>Server: cloudflare</code></div><div class="ans">Cloudflare edge. Check whether caching is in play (Pingora-class body-drain) and whether H2 downgrades to the origin.</div></div>
+      <div class="q"><div class="ask"><code>Server: AkamaiGHost</code> / <code>X-Akamai-*</code></div><div class="ans">Akamai edge. Probe Expect/100-continue and obsolete line folding behaviour.</div></div>
+      <div class="q"><div class="ask"><code>X-Served-By</code> / <code>X-Cache</code> / Varnish</div><div class="ans">Fastly/Varnish cache → consider pause-based desync and cache poisoning chains.</div></div>
+      <div class="q"><div class="ask"><code>AWSALB</code> cookie / <code>Server: awselb</code></div><div class="ans">AWS ALB. H2→H1 downgrade is mandatory there → H2.TE and header injection candidates.</div></div>
+      <div class="q"><div class="ask"><code>Via: 1.1 envoy</code> / <code>x-envoy-*</code></div><div class="ans">Service mesh / gateway. A re-serialisation boundary — fresh parser pair to test.</div></div>
+      <div class="q"><div class="ask">H2 advertised, origin headers say HTTP/1.1</div><div class="ans">A downgrade point regardless of vendor. The single most reliable desync precursor (Part 02).</div></div>
+    </div>
+  </section>
+
+  <!-- 06 TREE -->
+  <section class="block" id="tree">
+    <p class="lbl"><b>block 06</b> · decision tree</p>
+    <h2>From fingerprint to first probe</h2>
+    <div class="tree">
+<span class="br">│</span> chain drawn, vendors named
+<span class="br">├─</span> caching edge (Cloudflare/Fastly/Varnish)? <span class="yes">yes ─►</span> <span class="hit">body-drain on cache hit · pause-based</span>
+<span class="br">├─</span> Akamai edge? <span class="yes">yes ─►</span> <span class="hit">Expect / line-folding probes</span>
+<span class="br">├─</span> AWS ALB / forced H2→H1? <span class="yes">yes ─►</span> <span class="hit">H2.TE · header injection</span>
+<span class="br">├─</span> Apache / Varnish in path? <span class="yes">yes ─►</span> <span class="hit">pause-based desync</span>
+<span class="br">├─</span> Envoy / API gateway? <span class="yes">yes ─►</span> <span class="hit">re-serialisation discrepancies</span>
+<span class="br">└─</span> plain NGINX/IIS origin? ─► <span class="hit">run the discrepancy lens</span> (Part 00) against each pair
+    </div>
+  </section>
+
+  <!-- 07 MATRIX -->
+  <section class="block" id="matrix">
+    <p class="lbl"><b>block 07</b> · attack-surface matrix</p>
+    <h2>Behaviour → infra → discrepancy → test</h2>
+    <table>
+      <thead><tr><th>Observed</th><th>Likely infra</th><th>Suspected discrepancy</th><th>Next test</th></tr></thead>
+      <tbody>
+        <tr><td>Cache headers + smuggle survives a hit</td><td>Caching edge</td><td>Body-drain on cache reuse</td><td>Probe with a cache-buster, watch the hit</td></tr>
+        <tr><td><code>Expect: 100-continue</code> shifts framing</td><td>Akamai edge</td><td>Expect / line folding</td><td>OPTIONS + Expect + folded header</td></tr>
+        <tr><td>TE reaches origin via h2</td><td>AWS ALB</td><td>Forced downgrade</td><td>H2.TE probe (Part 02)</td></tr>
+        <tr><td>Probe only works when body is paused</td><td>Apache / Varnish</td><td>Read-timeout reuse</td><td>Pause-based timing (Part 03)</td></tr>
+        <tr><td>Headers rewritten / re-ordered</td><td>Envoy / gateway</td><td>Re-serialisation</td><td>Test the gateway↔origin pair directly</td></tr>
+        <tr><td>Same bug, different deployment, different result</td><td>any</td><td>Position in chain</td><td>Re-map the chain; reachability changed</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 08 LABS -->
+  <section class="block" id="lab">
+    <p class="lbl"><b>block 08</b> · hypothetical labs</p>
+    <h2>Build a chain, then break a hop</h2>
+    <div class="lab">
+      <div class="tagrow"><span>lab 5A</span><span>fingerprint a chain</span><span>~35 min</span></div>
+      <h3>Objective</h3>
+      <p>Stand up a 3-hop chain (caching edge → proxy → origin) and practise inferring it from the outside using headers, timing, and errors alone.</p>
+      <div class="ascii">  client ─► [ Varnish/edge ] ─► [ NGINX ] ─► [ origin app ]
+  task: from responses only, name each layer and find the downgrade/cache boundary</div>
+      <h3>Expected findings</h3>
+      <ul><li>Cache headers reveal the edge; <code>Server</code> reveals the proxy/origin; timing bands hint at hop count.</li><li>You can draw the chain without internal access.</li></ul>
+      <h3>Troubleshooting</h3>
+      <ul><li>Headers stripped → lean on timing and error-page fingerprints instead.</li></ul>
+    </div>
+
+    <div class="lab">
+      <div class="tagrow"><span>lab 5B</span><span>reproduce a body-drain desync</span><span>~45 min</span></div>
+      <h3>Objective</h3>
+      <p>Recreate the Pingora-class bug: a caching proxy that serves a cache hit without draining the request body, then reuses the connection.</p>
+      <div class="ascii">  configure: caching proxy reuses connection on HIT
+             but does NOT drain the request body first
+  send: a request with a trailing smuggled prefix on a cacheable URL
+  observe: the prefix mis-parsed as the next request</div>
+      <h3>Expected findings</h3>
+      <ul><li>On a cache hit, leftover body bytes become a smuggled request affecting the next request on the connection.</li></ul>
+      <h3>Troubleshooting</h3>
+      <ul><li>No effect on a miss → that's the point; the bug is specific to the HIT path that skips draining.</li><li>Body drained correctly → the proxy is patched/correct; loosen the test build to study the failure mode.</li></ul>
+    </div>
+  </section>
+
+  <!-- 09 CASE STUDY -->
+  <section class="block" id="case">
+    <p class="lbl"><b>block 09</b> · case study</p>
+    <h2>One codebase, two fates — Pingora across architectures</h2>
+    <p><strong>The 2025 edge bug.</strong> CVE-2025-4366 lived in Pingora's caching path: on a cache hit it reused the HTTP/1.1 connection without fully draining the request body, leaving attacker bytes to be mis-parsed as a new request. It reached real Cloudflare CDN free-tier traffic, enabling cache poisoning and header/URL injection, and even leaked users' visited URLs via origin redirects and the <code>Referer</code> header. Patched in ~22 hours.</p>
+    <p><strong>The 2026 ingress wave.</strong> Months later, CVE-2026-2833 / 2835 / 2836 hit the <em>same</em> Pingora framework — but only in <strong>standalone deployments used as internet-facing ingress proxies</strong>, via HTTP/1.0 bodies and multiple <code>Transfer-Encoding</code> headers. Cloudflare's own CDN was <em>not</em> affected, because Pingora isn't used as an ingress proxy on their edge. The fix (0.8.0) hardened length parsing to RFC 9112: bodies are never close-delimited, conflicting TE sequences are rejected.</p>
+    <p><strong>Why the difference?</strong> Identical code, different position in the chain. On Cloudflare's edge, other layers and the deployment shape meant the ingress code paths weren't reachable as an attacker entry point. Stood up alone at the front of someone else's stack, the same parser became the exploitable boundary. The bug was never purely "in Pingora" — it was in the <em>relationship</em> between Pingora and whatever sat next to it.</p>
+    <p><strong>Lessons.</strong> (1) Fingerprint deployment shape, not just product name — "they use Pingora/NGINX/Envoy" doesn't tell you if it's exploitable. (2) The four root causes (translation, body-drain, timing, lenient-vs-strict) recur across every vendor; learn the shapes, not the brand trivia. (3) The exploitable hop is often not the one you can see from outside — map the whole chain.</p>
+  </section>
+
+  <!-- 10 MCQ -->
+  <section class="block" id="mcq">
+    <p class="lbl"><b>block 10</b> · advanced questions</p>
+    <h2>Ten on infrastructure &amp; architecture</h2>
+
+    <details class="mcq"><summary><span class="qn">Q1</span><span>Why can "I scanned the origin and it's clean" still miss a real desync?</span></summary>
+      <div class="opts"><span>A. Scanners are broken</span><span>B. The exploitable boundary may be two hops upstream, on a connection you don't directly see</span><span>C. Origins are never vulnerable</span><span>D. It can't</span></div>
+      <div class="ans"><b>B.</b> Desync lives between adjacent parsers sharing a connection. The vulnerable pair could be CDN↔WAF or LB↔gateway, invisible to an origin-only scan.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q2</span><span>The same Pingora code was exploitable as standalone ingress but safe on Cloudflare's edge. What's the takeaway?</span></summary>
+      <div class="opts"><span>A. Rust is unsafe</span><span>B. Position in the chain — deployment shape — determines exploitability, not the product alone</span><span>C. Edges are immune</span><span>D. Caching is always safe</span></div>
+      <div class="ans"><b>B.</b> Reachability is architectural. Fingerprint how a component is deployed, not just that it's present.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q3</span><span>Which four architectural root causes recur across all the vendor bugs in this chapter?</span></summary>
+      <div class="opts"><span>A. SQLi, XSS, CSRF, SSRF</span><span>B. Translation, body-drain, timing, lenient-vs-strict header handling</span><span>C. TLS, DNS, BGP, NAT</span><span>D. Caching only</span></div>
+      <div class="ans"><b>B.</b> Every branded desync is one of these four shapes. Learn the shapes and the vendor names become labels, not new knowledge.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q4</span><span>What does <code>CF-Ray</code> in a response tell you, and what should you check next?</span></summary>
+      <div class="opts"><span>A. The origin is NGINX</span><span>B. Cloudflare edge — check for caching (body-drain) and H2→H1 downgrade to origin</span><span>C. The site is offline</span><span>D. It's an API gateway</span></div>
+      <div class="ans"><b>B.</b> <code>CF-Ray</code> identifies a Cloudflare edge. The follow-ups are whether caching is active and whether the origin connection is downgraded HTTP/1.1.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q5</span><span>Why is AWS ALB a perennial H2.TE example architecturally?</span></summary>
+      <div class="opts"><span>A. It runs PHP</span><span>B. Its H2→H1 downgrade can't be disabled, so a transfer-encoding can ride the translation to the origin</span><span>C. It blocks HTTP/2</span><span>D. It has no TLS</span></div>
+      <div class="ans"><b>B.</b> The forced, non-disableable downgrade is the structural condition; passing TE through it produces the desync.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q6</span><span>An API gateway like Envoy is interesting to a desync hunter primarily because it:</span></summary>
+      <div class="opts"><span>A. Caches everything</span><span>B. Re-serialises requests, creating a fresh parser pair (gateway↔origin) that can disagree</span><span>C. Disables HTTP/1.1</span><span>D. Encrypts headers</span></div>
+      <div class="ans"><b>B.</b> Any component that rebuilds the request introduces a new boundary where the rebuilt form can be parsed differently downstream.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q7</span><span>You see Apache or Varnish in the path but header probes find nothing. What's the architecture-specific move?</span></summary>
+      <div class="opts"><span>A. Try SQLi</span><span>B. Pause-based desync — these respond on read-timeout while keeping the socket open</span><span>C. Switch to HTTP/3</span><span>D. Give up</span></div>
+      <div class="ans"><b>B.</b> Their read-timeout-then-reuse behaviour is exactly the precondition for pause-based desync, which elicits CL.0 where static headers don't.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q8</span><span>The Akamai CVE-2025-32094 root cause was architectural in what sense?</span></summary>
+      <div class="opts"><span>A. Weak TLS ciphers</span><span>B. The edge and origin handled Expect: 100-continue and obsolete line folding inconsistently</span><span>C. DNS misconfiguration</span><span>D. A buffer overflow</span></div>
+      <div class="ans"><b>B.</b> The boundary disagreement came from two hops parsing the Expect dance and a deprecated folding feature differently — a translation/lenient-vs-strict shape.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q9</span><span>Edge headers are stripped and you can't read <code>Server</code>. How else do you fingerprint the chain?</span></summary>
+      <div class="opts"><span>A. You can't</span><span>B. Timing bands (hop count) and vendor-specific error/block pages and protocol downgrade tells</span><span>C. Only via DNS</span><span>D. Guess randomly</span></div>
+      <div class="ans"><b>B.</b> Latency clustering, distinctive 4xx/5xx pages, and H2-advertised-but-H1-below remain reliable even when identifying headers are removed.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q10</span><span>Why does the chapter insist on "drawing the chain" before fuzzing?</span></summary>
+      <div class="opts"><span>A. Documentation requirements</span><span>B. The drawing localises which adjacent parser pairs share reused connections — that's where desync can exist</span><span>C. To look professional</span><span>D. It doesn't matter</span></div>
+      <div class="ans"><b>B.</b> Desync only exists between adjacent, connection-sharing parsers. The chain diagram is literally the map of candidate boundaries to test.</div></details>
+  </section>
+
+  <!-- 11 RECAP -->
+  <section class="block" id="recap">
+    <p class="lbl"><b>block 11</b> · recap</p>
+    <h2>Carry these into Part 06</h2>
+    <div class="recap">
+      <div class="rc"><p class="n">01</p><p>Desync is a property of a chain, not a server. Map the hops before you probe.</p></div>
+      <div class="rc"><p class="n">02</p><p>Fingerprint with three lenses: headers, timing, errors/protocol. Edges strip headers — lean on the others.</p></div>
+      <div class="rc"><p class="n">03</p><p>Four root causes recur: translation, body-drain, timing, lenient-vs-strict. Learn shapes, not brand trivia.</p></div>
+      <div class="rc"><p class="n">04</p><p>Position in the chain decides exploitability — the Pingora edge-vs-ingress split proves it.</p></div>
+      <div class="rc"><p class="n">05</p><p>The vulnerable hop is often invisible from outside. Test adjacent pairs, not just the origin.</p></div>
+      <div class="rc"><p class="n">06</p><p>The drawn chain is your test plan. Next: turning it into a repeatable detection workflow.</p></div>
+    </div>
+  </section>
+
+  <nav class="pager">
+    <a href="part-4.html"><div class="dir">← prev</div><div class="ti">Part 04 · Impact chains</div></a>
+    <a class="next" href="part-6.html"><div class="dir">next →</div><div class="ti">Part 06 · Detection &amp; workflow</div></a>
+  </nav>
+
+</div>
+</body>
+</html>

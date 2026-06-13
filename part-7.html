@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Part 07 · The expert mindset — Desync Field Manual</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F4F6F2; --raised:#FFFFFF; --ink:#181B18; --ink-soft:#5C625A; --ink-faint:#8A8F88;
+  --line:#DCE0D8; --line-strong:#C4C9BF;
+  --fe:#0C7A84; --fe-soft:#DEEFEF; --fe-ink:#085059;
+  --be:#CB451B; --be-soft:#FAE6DE; --be-ink:#8A2C10;
+  --amber:#A86A08; --amber-soft:#F6ECD7;
+  --code-bg:#15181B; --code-ink:#E7E9E4; --code-faint:#7E867E;
+  --radius:14px; --radius-sm:9px;
+  --display:'Space Grotesk',ui-sans-serif,system-ui,sans-serif;
+  --body:ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,'SFMono-Regular',Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){
+:root{
+  --paper:#101315; --raised:#181B1E; --ink:#E9EBE6; --ink-soft:#9DA39B; --ink-faint:#6F756E;
+  --line:#262A2C; --line-strong:#343A3C;
+  --fe:#33BDC9; --fe-soft:#0E3331; --fe-ink:#7FE0E7;
+  --be:#FF7A4D; --be-soft:#3A1E13; --be-ink:#FFB494;
+  --amber:#E0A23A; --amber-soft:#322710;
+  --code-bg:#0B0E10; --code-ink:#E7E9E4; --code-faint:#6B736B;
+}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:920px;margin:0 auto;padding:0 24px}
+p{font-size:16px}
+em{font-style:italic}
+code{font-family:var(--mono);font-size:.86em;background:var(--raised);border:1px solid var(--line);padding:1px 5px;border-radius:4px}
+.pagebar{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.pagebar .row{display:flex;align-items:center;justify-content:space-between;padding:14px 0}
+.mark{font-family:var(--mono);font-weight:700;font-size:13px;text-decoration:none;display:flex;align-items:center;gap:9px}
+.mark .dot{width:8px;height:8px;border-radius:50%;background:var(--be)}
+.mark b{color:var(--fe)}
+.crumb{font-family:var(--mono);font-size:12px;color:var(--ink-soft)}
+.navmini{display:flex;gap:8px}
+.navmini a{font-family:var(--mono);font-size:12px;text-decoration:none;padding:5px 11px;border:1px solid var(--line-strong);border-radius:7px;color:var(--ink-soft)}
+.navmini a:hover{border-color:var(--fe);color:var(--fe)}
+.navmini a.dis{opacity:.4;pointer-events:none}
+.rail{display:flex;gap:7px;overflow-x:auto;padding:11px 0;border-bottom:1px solid var(--line);scrollbar-width:thin}
+.rail a{flex:none;font-family:var(--mono);font-size:11px;text-decoration:none;color:var(--ink-soft);background:var(--raised);border:1px solid var(--line);padding:4px 10px;border-radius:999px;white-space:nowrap}
+.rail a:hover{border-color:var(--fe);color:var(--fe)}
+.phead{padding:52px 0 18px}
+.phead .pt{font-family:var(--mono);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--be);margin:0 0 14px}
+.phead h1{font-family:var(--display);font-weight:700;font-size:clamp(32px,5vw,52px);line-height:1.04;letter-spacing:-.02em;margin:0 0 18px}
+.phead .lede{font-size:18px;color:var(--ink-soft);max-width:64ch;margin:0}
+.block{padding:40px 0;border-top:1px solid var(--line)}
+.lbl{font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--ink-faint);margin:0 0 6px}
+.lbl b{color:var(--fe)}
+.block h2{font-family:var(--display);font-weight:500;font-size:25px;letter-spacing:-.01em;margin:0 0 18px}
+.block h3{font-family:var(--display);font-weight:500;font-size:17px;margin:26px 0 8px}
+.kg-root{display:inline-block;font-family:var(--mono);font-size:13px;background:var(--ink);color:var(--paper);padding:8px 14px;border-radius:8px;margin:0 0 16px}
+.kg{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.branch{border:1px solid var(--line);border-radius:var(--radius-sm);padding:14px 16px;background:var(--raised);border-left:3px solid var(--fe)}
+.branch h4{font-family:var(--display);font-weight:500;font-size:14px;margin:0 0 4px}
+.branch p{font-size:12.5px;color:var(--ink-soft);margin:0 0 9px}
+.leaves{display:flex;flex-wrap:wrap;gap:6px}
+.leaf{font-family:var(--mono);font-size:11.5px;background:var(--fe-soft);color:var(--fe-ink);padding:2px 8px;border-radius:5px}
+.model{background:var(--fe-soft);border:1px solid var(--fe);border-radius:var(--radius);padding:20px 24px}
+.model .one{font-family:var(--display);font-size:18px;font-weight:500;color:var(--fe-ink);margin:0 0 12px}
+.model p{color:var(--ink);margin:0}
+.model .meta{font-size:14.5px;color:var(--ink-soft);margin-top:12px}
+.heur{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.h{border:1px solid var(--line);border-radius:var(--radius-sm);padding:14px 18px;background:var(--raised)}
+.h .ht{font-family:var(--display);font-weight:500;font-size:15px;margin:0 0 4px;color:var(--be-ink)}
+.h p{font-size:14px;margin:0;color:var(--ink-soft)}
+.tech{border:1px solid var(--line);border-radius:var(--radius);padding:4px 22px 20px;margin:18px 0;background:var(--raised)}
+.tech-h{display:flex;align-items:center;gap:12px;margin:18px 0 2px;flex-wrap:wrap}
+.badge{font-family:var(--mono);font-weight:700;font-size:13px;padding:4px 10px;border-radius:7px;background:var(--ink);color:var(--paper)}
+.tech-h h3{margin:0;font-size:16px}
+.when{font-size:14px;color:var(--ink-soft);margin:10px 0 0;padding-left:14px;border-left:2px solid var(--line-strong)}
+.when b{color:var(--ink)}
+.chk{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.q{display:grid;grid-template-columns:210px 1fr;gap:16px;border:1px solid var(--line);border-radius:var(--radius-sm);padding:13px 16px;background:var(--raised)}
+.q .ask{font-family:var(--mono);font-size:12.5px;color:var(--be-ink)}
+.q .ans{font-size:14.5px;color:var(--ink)}
+.tree{font-family:var(--mono);font-size:13px;background:var(--raised);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;line-height:1.9;overflow-x:auto}
+.tree .yes{color:var(--be-ink)}
+.tree .br{color:var(--ink-faint)}
+.tree .hit{background:var(--fe-soft);color:var(--fe-ink);padding:1px 6px;border-radius:4px}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13.5px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--mono);font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-faint);font-weight:500}
+td code{font-size:12px}
+tbody tr:hover{background:var(--raised)}
+.lab{border:1px dashed var(--line-strong);border-radius:var(--radius);padding:4px 22px 18px;background:var(--raised);margin:16px 0}
+.lab .tagrow{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 4px}
+.lab .tagrow span{font-family:var(--mono);font-size:11px;background:var(--amber-soft);color:var(--amber);padding:2px 8px;border-radius:5px}
+.ascii{font-family:var(--mono);font-size:12.5px;white-space:pre;background:var(--code-bg);color:var(--code-ink);padding:16px;border-radius:var(--radius-sm);overflow-x:auto;line-height:1.6}
+ol,ul{font-size:15px}
+ol li,ul li{margin:6px 0}
+.mcq{border:1px solid var(--line);border-radius:var(--radius-sm);margin:10px 0;background:var(--raised);overflow:hidden}
+.mcq summary{cursor:pointer;padding:14px 18px;font-size:15px;list-style:none;display:flex;gap:12px;align-items:flex-start}
+.mcq summary::-webkit-details-marker{display:none}
+.mcq summary .qn{font-family:var(--mono);font-size:12px;color:var(--be);flex:none;margin-top:2px}
+.mcq summary:hover{color:var(--fe)}
+.mcq[open] summary{border-bottom:1px solid var(--line);background:var(--paper)}
+.mcq .ans{padding:14px 18px 16px 42px;font-size:14.5px;color:var(--ink-soft)}
+.mcq .ans b{color:var(--fe)}
+.opts{padding:0 18px 8px 42px;font-family:var(--mono);font-size:13px;color:var(--ink-soft)}
+.opts span{display:block;margin:3px 0}
+.recap{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:8px}
+.rc{border:1px solid var(--line);border-left:3px solid var(--be);border-radius:0 var(--radius-sm) var(--radius-sm) 0;padding:14px 16px;background:var(--raised)}
+.rc .n{font-family:var(--mono);font-size:12px;color:var(--be);margin:0 0 5px}
+.rc p{font-size:14px;margin:0}
+.capstone{background:var(--ink);color:var(--paper);border-radius:var(--radius);padding:32px 30px;margin:18px 0}
+.capstone h3{font-family:var(--display);font-weight:700;font-size:22px;margin:0 0 12px;color:var(--paper)}
+.capstone p{color:#c9ccc6;font-size:15px;margin:0 0 12px}
+.capstone .next-steps{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:18px}
+.capstone .ns{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:var(--radius-sm);padding:12px 14px}
+.capstone .ns b{color:#7fe0e7;font-family:var(--mono);font-size:12px;display:block;margin-bottom:3px}
+.capstone .ns span{font-size:13px;color:#c9ccc6}
+.pager{display:flex;justify-content:space-between;gap:12px;margin:44px 0 60px;padding-top:24px;border-top:1px solid var(--line)}
+.pager a{flex:1;text-decoration:none;border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;transition:border-color .15s}
+.pager a:hover{border-color:var(--fe)}
+.pager .dir{font-family:var(--mono);font-size:11px;color:var(--ink-faint)}
+.pager .ti{font-family:var(--display);font-size:16px;font-weight:500;margin-top:3px}
+.pager .next{text-align:right}
+@media(max-width:740px){.kg,.recap,.capstone .next-steps{grid-template-columns:1fr}.q{grid-template-columns:1fr;gap:6px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="pagebar">
+  <div class="wrap">
+    <div class="row">
+      <a class="mark" href="index.html"><span class="dot"></span><span><b>DESYNC</b> // MANUAL</span></a>
+      <span class="crumb">Part 07 / Expert mindset</span>
+      <div class="navmini"><a href="index.html">Home</a><a href="part-6.html">← Prev</a><a class="dis">End</a></div>
+    </div>
+    <div class="rail">
+      <a href="#kg">01 · graph</a><a href="#model">02 · model</a><a href="#flow">03 · the loop</a><a href="#mech">04 · heuristics</a><a href="#pattern">05 · shortcuts</a><a href="#tree">06 · 10-min triage</a><a href="#matrix">07 · why they work</a><a href="#lab">08 · drill</a><a href="#case">09 · the arc</a><a href="#mcq">10 · questions</a><a href="#recap">11 · recap</a>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <header class="phead">
+    <p class="pt">Part 07 · The expert mindset</p>
+    <h1>How the top 10% actually think</h1>
+    <p class="lede">Everything before this was knowledge. This is the operating system that runs it — the heuristics, reframes, and investigative habits that separate someone who <em>knows</em> the techniques from someone who <em>finds</em> the bugs no scanner flagged.</p>
+  </header>
+
+  <!-- 01 KG -->
+  <section class="block" id="kg">
+    <p class="lbl"><b>block 01</b> · knowledge graph</p>
+    <h2>The mindset, mapped</h2>
+    <div class="kg-root">root: hunt disagreements, treat the stack as a measurement problem</div>
+    <div class="kg">
+      <div class="branch"><h4>Reframe</h4><p>Not "is it vulnerable?" but "where do two parsers disagree?"</p><div class="leaves"><span class="leaf">disagreement-first</span><span class="leaf">chain over server</span></div></div>
+      <div class="branch"><h4>Differential method</h4><p>One variable at a time; classify both ends.</p><div class="leaves"><span class="leaf">isolate</span><span class="leaf">classify</span><span class="leaf">measure</span></div></div>
+      <div class="branch"><h4>Automate then judge</h4><p>Scale the search; reserve humans for confirm + impact.</p><div class="leaves"><span class="leaf">scan to classify</span><span class="leaf">human confirm</span></div></div>
+      <div class="branch"><h4>Skepticism</h4><p>Confirm, don't assume; pipelining lies.</p><div class="leaves"><span class="leaf">distinct response</span><span class="leaf">false-positive control</span></div></div>
+      <div class="branch"><h4>Curiosity at the edges</h4><p>Boring methods/endpoints, under-tested paths.</p><div class="leaves"><span class="leaf">OPTIONS</span><span class="leaf">static/redirect</span><span class="leaf">odd parsers</span></div></div>
+      <div class="branch"><h4>Reframe again</h4><p>When a class is "dead," redefine the class.</p><div class="leaves"><span class="leaf">no-TE wave</span><span class="leaf">browser delivery</span></div></div>
+    </div>
+  </section>
+
+  <!-- 02 MODEL -->
+  <section class="block" id="model">
+    <p class="lbl"><b>block 02</b> · mental model</p>
+    <h2>Stop hunting bugs. Hunt disagreements.</h2>
+    <div class="model">
+      <p class="one">A target isn't "vulnerable or not." It's a chain of parsers, and your job is to locate the one boundary where two of them read the same bytes differently.</p>
+      <p>This reframe is the whole discipline. It turns an open-ended "find the bug" into a tractable "measure where the readings diverge." It tells you what to enumerate (hops and their parsers), what to vary (one mutation at a time), and what counts as a result (a measured discrepancy, not a vibe). Every elite finding in this field — the no-TE wave, browser-powered desync, the 2025 CVEs — came from someone who treated parsing as a measurable system rather than a black box to throw payloads at.</p>
+      <p class="meta">The corollary: when a whole class looks "patched," the move isn't to give up — it's to <em>redefine the class</em>. TE mitigated everywhere? Drop TE entirely (CL.0/0.CL). Need a proxy position? Let the browser deliver it. The frontier is always one reframe away.</p>
+    </div>
+  </section>
+
+  <!-- 03 THE LOOP -->
+  <section class="block" id="flow">
+    <p class="lbl"><b>block 03</b> · the investigative loop</p>
+    <h2>How a finding actually happens</h2>
+    <div class="ascii">  ┌──────────────────────────────────────────────────────┐
+  │   OBSERVE        something behaves oddly / inconsistently │
+  │      ▼                                                    │
+  │   HYPOTHESISE    "these two hops disagree about X"        │
+  │      ▼                                                    │
+  │   ISOLATE        change ONE variable, hold the rest       │
+  │      ▼                                                    │
+  │   CLASSIFY       label each end: HIDDEN/VISIBLE/.../DISC   │
+  │      ▼                                                    │
+  │   CONFIRM        distinct response — rule out pipelining   │
+  │      ▼                                                    │
+  │   ESCALATE       pick variant ▸ build primitive ▸ impact   │
+  └───────────────────────────────┬──────────────────────────┘
+             loops back on every surprising result ◄┘</div>
+    <p>Notice it's a <em>scientific</em> loop, not a checklist. Each surprising result feeds a new hypothesis. The experts aren't faster at sending payloads — they're faster at forming and testing the <em>next</em> hypothesis, and disciplined about not believing a result until it's confirmed.</p>
+  </section>
+
+  <!-- 04 HEURISTICS -->
+  <section class="block" id="mech">
+    <p class="lbl"><b>block 04</b> · the heuristics</p>
+    <h2>Twelve shortcuts the top tier run automatically</h2>
+    <div class="heur">
+      <div class="h"><p class="ht">1 · Read the name before the payload</p><p>The <code>[FE].[BE]</code> convention tells you who counts the body which way. Half the analysis is done before you send anything.</p></div>
+      <div class="h"><p class="ht">2 · Map the chain first</p><p>Desync lives between adjacent, connection-sharing parsers. You can't find a boundary you haven't drawn.</p></div>
+      <div class="h"><p class="ht">3 · One variable at a time</p><p>Change two things and you can't attribute the result. Isolation is what turns guessing into measuring.</p></div>
+      <div class="h"><p class="ht">4 · Boring is where bugs hide</p><p>OPTIONS, static assets, redirects, error paths, obsolete line folding — under-exercised code disagrees most.</p></div>
+      <div class="h"><p class="ht">5 · Confirm, never assume</p><p>A distinct, attacker-chosen response is proof. A delay or a "Probable" is a lead.</p></div>
+      <div class="h"><p class="ht">6 · Pipelining is the impostor</p><p>If it won't confirm with a response a normal connection can't produce, suspect pipelining and move on.</p></div>
+      <div class="h"><p class="ht">7 · Follow the translation</p><p>Every H2→H1 downgrade and every re-serialising gateway is a fresh boundary to disagree at.</p></div>
+      <div class="h"><p class="ht">8 · Position over product</p><p>"They run Pingora/NGINX" says nothing. Where it sits in the chain decides exploitability.</p></div>
+      <div class="h"><p class="ht">9 · Automate the classification, judge the rest</p><p>Let tools label discrepancies at scale; spend your attention on confirmation and impact.</p></div>
+      <div class="h"><p class="ht">10 · Cache-bust while testing</p><p>A front-end cache can hide a live desync. If results look dead, add a buster before believing it.</p></div>
+      <div class="h"><p class="ht">11 · When a class dies, redefine it</p><p>Mitigations target mechanisms; reframe to a new mechanism (no-TE) or new delivery (browser).</p></div>
+      <div class="h"><p class="ht">12 · Demonstrate, don't damage</p><p>Benign canaries, unique keys, test accounts. Impact is proven, not inflicted.</p></div>
+    </div>
+  </section>
+
+  <!-- 05 SHORTCUTS -->
+  <section class="block" id="pattern">
+    <p class="lbl"><b>block 05</b> · mental shortcuts</p>
+    <h2>Instant reads that save hours</h2>
+    <div class="chk">
+      <div class="q"><div class="ask">H2 advertised, H1 below</div><div class="ans">Downgrade point → the highest-probability desync precursor. Start here.</div></div>
+      <div class="q"><div class="ask">Caching edge in the path</div><div class="ans">Body-drain on hit + persistence. Cache turns any primitive into broadcast impact.</div></div>
+      <div class="q"><div class="ask">Apache / Varnish</div><div class="ans">Pause-based is on the menu even when static probes are clean.</div></div>
+      <div class="q"><div class="ask">A POST to a static asset doesn't close the socket</div><div class="ans">CL.0 / CSD candidate. Browser-reachable = the dangerous kind.</div></div>
+      <div class="q"><div class="ask">A "Probable" that won't confirm</div><div class="ans">Pipelining until proven otherwise. Don't burn the afternoon on it.</div></div>
+      <div class="q"><div class="ask">"This class is dead"</div><div class="ans">Reframe the class. Dead mechanisms hide live ones (the no-TE wave was born this way).</div></div>
+    </div>
+  </section>
+
+  <!-- 06 TRIAGE -->
+  <section class="block" id="tree">
+    <p class="lbl"><b>block 06</b> · decision tree</p>
+    <h2>Triaging a fresh target in ten minutes</h2>
+    <div class="tree">
+<span class="br">│</span> new target, clock running
+<span class="br">├─</span> fingerprint the chain (headers/timing/errors) ─► draw 3–6 boxes
+<span class="br">├─</span> H2 edge + H1 origin? <span class="yes">yes ─►</span> <span class="hit">downgrade probes first</span> (best ROI)
+<span class="br">├─</span> caching edge? <span class="yes">yes ─►</span> <span class="hit">body-drain + cache poisoning angle</span>
+<span class="br">├─</span> Apache/Varnish? <span class="yes">yes ─►</span> <span class="hit">queue pause-based</span>
+<span class="br">├─</span> run parser-discrepancy scan ─► <span class="hit">classify, chase every DISCREPANCY</span>
+<span class="br">├─</span> body-ignoring endpoints in recon? <span class="yes">yes ─►</span> <span class="hit">CL.0 / CSD</span>
+<span class="br">└─</span> any hit ─► confirm with distinct response ─► <span class="hit">rule out pipelining</span> ─► escalate
+    </div>
+  </section>
+
+  <!-- 07 WHY THEY WORK -->
+  <section class="block" id="matrix">
+    <p class="lbl"><b>block 07</b> · why the heuristics work</p>
+    <h2>Heuristic → mechanism → trap avoided</h2>
+    <table>
+      <thead><tr><th>Heuristic</th><th>Why it works</th><th>Trap it avoids</th></tr></thead>
+      <tbody>
+        <tr><td>Map the chain first</td><td>Desync only exists between adjacent connection-sharing parsers</td><td>Origin-only scanning that misses upstream bugs</td></tr>
+        <tr><td>One variable at a time</td><td>Attribution requires isolation</td><td>Un-reproducible "it worked once" results</td></tr>
+        <tr><td>Confirm with distinct response</td><td>Causal proof, not correlation</td><td>Reporting latency noise as a finding</td></tr>
+        <tr><td>Pipelining skepticism</td><td>Reused connections mimic smuggling</td><td>The field's #1 false positive</td></tr>
+        <tr><td>Position over product</td><td>Reachability is architectural</td><td>"They use X so it's (in)secure" fallacy</td></tr>
+        <tr><td>Redefine dead classes</td><td>Mitigations target mechanisms, not the class</td><td>Abandoning a target that's still exploitable</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 08 DRILL -->
+  <section class="block" id="lab">
+    <p class="lbl"><b>block 08</b> · the meta-drill</p>
+    <h2>Differential analysis, on the clock</h2>
+    <div class="lab">
+      <div class="tagrow"><span>drill</span><span>repeatable</span><span>~30 min</span></div>
+      <h3>Objective</h3>
+      <p>Train the loop itself, not a single technique. Given an unknown two-hop chain, locate a discrepancy using pure differential method.</p>
+      <div class="ascii">  1. baseline normal responses (status, length, timing)
+  2. pick 5 mutations: split Host, leading space TE, dup CL,
+     trailing-newline value, obsolete line fold
+  3. send ONE per probe; classify each end's reaction
+  4. any DISCREPANCY ─► form the variant hypothesis
+  5. confirm with a distinct attacker-chosen response
+  6. write the one-line repro you'd put in a report</div>
+      <h3>Expected growth</h3>
+      <ul><li>You stop reaching for payloads and start forming hypotheses.</li><li>Your time-to-confirmation drops; your false-positive rate drops faster.</li></ul>
+      <h3>Self-check</h3>
+      <ul><li>Could you attribute every result to exactly one changed variable?</li><li>Did you confirm causally, or did you assume from a delay?</li><li>Did you rule out pipelining before believing the hit?</li></ul>
+    </div>
+  </section>
+
+  <!-- 09 THE ARC -->
+  <section class="block" id="case">
+    <p class="lbl"><b>block 09</b> · case study</p>
+    <h2>The arc of the research — one method, four acts</h2>
+    <p><strong>2019 — Desync Reborn.</strong> Request smuggling, pioneered in 2005, was revived with a systematic timeout-based detection method and the CL.TE/TE.CL framing. The lesson wasn't a payload; it was a <em>method</em> for finding boundary disagreements at scale.</p>
+    <p><strong>2021 — The Sequel is Always Worse.</strong> The same differential thinking applied to HTTP/2 revealed that the danger was the downgrade, not the protocol — H2.CL, H2.TE, tunnelling. Reframe: "HTTP/2 is safe" became "the translation is the bug."</p>
+    <p><strong>2022 — Browser-Powered Desync.</strong> Another reframe removed the attacker's privileged position entirely: if a browser can trigger a CL.0, the victim delivers their own compromise. The accidental CL.0 discovery, then automated into a scan, revealed scale.</p>
+    <p><strong>2025 — HTTP/1.1 Must Die.</strong> The method matured into root-cause parser-discrepancy detection (building on Thacher's 2021 idea), birthing the no-TE wave (0.CL, Expect) and a haul of CVEs that classic payloads never would have found. The thesis: the boundary problem is structural and won't be patched away.</p>
+    <p><strong>The throughline.</strong> Four acts, one operating system: reframe the question, measure differentially, automate the search, confirm ruthlessly, and when a class looks dead, redefine it. That is the mindset this manual exists to install.</p>
+  </section>
+
+  <!-- 10 MCQ -->
+  <section class="block" id="mcq">
+    <p class="lbl"><b>block 10</b> · advanced questions</p>
+    <h2>Ten on thinking like a researcher</h2>
+
+    <details class="mcq"><summary><span class="qn">Q1</span><span>What is the core reframe that defines expert desync hunting?</span></summary>
+      <div class="opts"><span>A. "Which payload works?"</span><span>B. "Where do two parsers in this chain disagree about the same bytes?"</span><span>C. "Is the origin patched?"</span><span>D. "What's the CVE?"</span></div>
+      <div class="ans"><b>B.</b> Treating the stack as a measurable system of parsers — and hunting their disagreements — turns an open-ended search into a tractable measurement.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q2</span><span>Why is "change one variable at a time" non-negotiable?</span></summary>
+      <div class="opts"><span>A. It's faster</span><span>B. Attribution requires isolation — two changes make a result un-attributable and un-reproducible</span><span>C. Tools require it</span><span>D. It isn't</span></div>
+      <div class="ans"><b>B.</b> Without isolation you can't say which mutation caused the discrepancy, so you can't reproduce or report it reliably.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q3</span><span>An expert hits a "Probable" that won't confirm manually. The disciplined conclusion is:</span></summary>
+      <div class="opts"><span>A. Report it anyway</span><span>B. Suspect pipelining and move on rather than sinking hours</span><span>C. Run the scan again unchanged</span><span>D. Escalate to RCE</span></div>
+      <div class="ans"><b>B.</b> Pipelining is the field's top false positive. An unconfirmable "Probable" is most likely it — recognise the pattern and reclaim your time.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q4</span><span>Why do experts target "boring" methods and endpoints?</span></summary>
+      <div class="opts"><span>A. They're easier to type</span><span>B. Under-exercised code paths (OPTIONS, static, redirects, line folding) are where parser implementations most often disagree</span><span>C. They bypass TLS</span><span>D. They're always cached</span></div>
+      <div class="ans"><b>B.</b> Rarely-tested paths are rarely-hardened; that's exactly where two implementations diverge.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q5</span><span>"They run Pingora, so it's vulnerable." What's wrong with this reasoning?</span></summary>
+      <div class="opts"><span>A. Nothing</span><span>B. Position over product — the same code is exploitable or safe depending on where it sits in the chain</span><span>C. Pingora is always safe</span><span>D. Pingora isn't real</span></div>
+      <div class="ans"><b>B.</b> Reachability is architectural. The Pingora edge-vs-ingress split proves product identity doesn't determine exploitability.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q6</span><span>How do experts handle a class that appears fully mitigated?</span></summary>
+      <div class="opts"><span>A. Abandon the target</span><span>B. Redefine the class — mitigations target mechanisms, so shift to a new mechanism or delivery</span><span>C. Wait for a new CVE</span><span>D. Spray more payloads</span></div>
+      <div class="ans"><b>B.</b> TE mitigated → drop TE (CL.0/0.CL). Need a proxy position → let the browser deliver. Reframing the class is how frontiers open.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q7</span><span>What's the right division of labour between automation and human judgement?</span></summary>
+      <div class="opts"><span>A. Automate everything</span><span>B. Automate classification/search at scale; reserve humans for confirmation and impact</span><span>C. Do it all manually</span><span>D. Let the WAF decide</span></div>
+      <div class="ans"><b>B.</b> Tools scale the discrepancy search; human judgement is best spent confirming causally and assessing real impact.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q8</span><span>Why is the investigative loop described as scientific rather than a checklist?</span></summary>
+      <div class="opts"><span>A. It uses lab coats</span><span>B. Each surprising result feeds a new hypothesis; the skill is forming and testing the next one, not running fixed steps</span><span>C. It's slower</span><span>D. It avoids tools</span></div>
+      <div class="ans"><b>B.</b> Checklists run fixed steps; the expert iterates hypotheses against measurements, looping on every surprise.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q9</span><span>A working desync suddenly looks "dead" after a code change on the edge. First thing to check?</span></summary>
+      <div class="opts"><span>A. The origin</span><span>B. Whether a front-end cache is now masking it — add a cache-buster before concluding it's fixed</span><span>C. DNS</span><span>D. Your internet</span></div>
+      <div class="ans"><b>B.</b> Edge caches can hide live desyncs. The cache-buster reflex prevents declaring a vulnerability dead when it isn't.</div></details>
+
+    <details class="mcq"><summary><span class="qn">Q10</span><span>What single throughline connects 2019 → 2021 → 2022 → 2025 of this research?</span></summary>
+      <div class="opts"><span>A. New payloads each year</span><span>B. One method — reframe, measure differentially, automate, confirm ruthlessly, redefine dead classes</span><span>C. Faster computers</span><span>D. Luck</span></div>
+      <div class="ans"><b>B.</b> The techniques changed; the operating system didn't. Mastering the method, not the payloads, is the point of the whole manual.</div></details>
+  </section>
+
+  <!-- 11 RECAP + CAPSTONE -->
+  <section class="block" id="recap">
+    <p class="lbl"><b>block 11</b> · recap &amp; capstone</p>
+    <h2>The five habits to keep</h2>
+    <div class="recap">
+      <div class="rc"><p class="n">01</p><p>Hunt disagreements, not bugs. The chain of parsers is your real target.</p></div>
+      <div class="rc"><p class="n">02</p><p>Measure, don't guess: one variable, classify both ends, confirm causally.</p></div>
+      <div class="rc"><p class="n">03</p><p>Pipelining is the impostor; position beats product; cache can hide everything.</p></div>
+      <div class="rc"><p class="n">04</p><p>Automate the search, judge the confirmation and impact yourself.</p></div>
+      <div class="rc"><p class="n">05</p><p>When a class dies, redefine it. The frontier is one reframe away.</p></div>
+    </div>
+
+    <div class="capstone">
+      <h3>You've finished the field manual.</h3>
+      <p>Eight parts: the mechanism (00–03), the impact and infrastructure (04–05), and the methodology and mindset (06–07). You now have the model, the patterns, the decision trees, and — most importantly — the way of thinking that generates findings instead of just recognising them.</p>
+      <p>The way to make it stick is to use the loop on real, authorised targets and keep redefining what you think is possible.</p>
+      <div class="next-steps">
+        <div class="ns"><b>practise</b><span>PortSwigger Web Security Academy desync labs — run the loop end to end on each.</span></div>
+        <div class="ns"><b>read the source</b><span>Kettle's four papers: Desync Reborn, HTTP/2 Sequel, Browser-Powered, HTTP/1.1 Must Die.</span></div>
+        <div class="ns"><b>tool up</b><span>HTTP Request Smuggler v3 research mode + Turbo Intruder scripts.</span></div>
+        <div class="ns"><b>go deeper</b><span>Explore parser permutations (httpgarden-style) and contribute discrepancies you find.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <nav class="pager">
+    <a href="part-6.html"><div class="dir">← prev</div><div class="ti">Part 06 · Detection &amp; workflow</div></a>
+    <a class="next" href="index.html"><div class="dir">finished →</div><div class="ti">Back to contents</div></a>
+  </nav>
+
+</div>
+</body>
+</html>
